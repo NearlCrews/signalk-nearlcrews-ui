@@ -39,15 +39,17 @@ export const VERSION_STAMP_ATTRIBUTE = "data-snui-version";
 /** A stamped version: three numeric parts and any suffix that follows them. */
 const STAMPED_VERSION = String.raw`\d+\.\d+\.\d+[\w.+-]*`;
 
+// The first two patterns capture and backreference the quote, because the
+// minifier picks it: webpack 5.114 writes most string literals with backticks.
 const VERSION_STAMP_PATTERNS = [
   // JSX prop literal after minification: "data-snui-version":"0.9.0"
   new RegExp(
-    String.raw`"${VERSION_STAMP_ATTRIBUTE}"\s*:\s*"(?<version>${STAMPED_VERSION})"`,
+    String.raw`["']${VERSION_STAMP_ATTRIBUTE}["']\s*:\s*(?<quote>["'\x60])(?<version>${STAMPED_VERSION})\k<quote>`,
     "g",
   ),
   // Attribute comparison: "0.9.0"===node.getAttribute("data-snui-version")
   new RegExp(
-    String.raw`"(?<version>${STAMPED_VERSION})"\s*===?\s*\w+\.getAttribute\("${VERSION_STAMP_ATTRIBUTE}"\)`,
+    String.raw`(?<quote>["'\x60])(?<version>${STAMPED_VERSION})\k<quote>\s*===?\s*\w+\.getAttribute\(\k<quote>${VERSION_STAMP_ATTRIBUTE}\k<quote>\)`,
     "g",
   ),
   // Attribute selector in a style string: [data-snui-version="0.9.0"]. The
@@ -204,8 +206,9 @@ export function assertVersionStamp(sources, expectedVersion) {
     const stamped = sources.some(
       (source) =>
         source.includes(VERSION_STAMP_ATTRIBUTE) &&
-        (source.includes(`"${expectedVersion}"`) ||
-          source.includes(`'${expectedVersion}'`)),
+        ['"', "'", "`"].some((quote) =>
+          source.includes(`${quote}${expectedVersion}${quote}`),
+        ),
     );
     if (!stamped) {
       throw new Error(
@@ -338,14 +341,15 @@ export function encodeRequiredVersion(range, parseRange) {
 
 /**
  * Reads the shares a built remote entry consumes from the default share scope
- * as a map from module name to the encoded required version.
+ * as a map from module name to the encoded required version. The minifier picks
+ * the quotes, and the one webpack 5.114 runs writes backticks.
  */
 export function findConsumedShares(remoteEntrySource) {
   const consumed = new Map();
   const pattern =
-    /\(\s*"default"\s*,\s*"([^"]+)"\s*,\s*(?:!0|!1|true|false)\s*,\s*(\[[\d,\s]*\])/g;
+    /\(\s*(["'`])default\1\s*,\s*(["'`])([^"'`]+)\2\s*,\s*(?:!0|!1|true|false)\s*,\s*(\[[\d,\s]*\])/g;
   for (const match of remoteEntrySource.matchAll(pattern)) {
-    consumed.set(match[1], match[2].replaceAll(/\s+/g, ""));
+    consumed.set(match[3], match[4].replaceAll(/\s+/g, ""));
   }
   return consumed;
 }
