@@ -2,11 +2,11 @@
  * Resolves the TypeScript 7 compiler's own Node entry point, and runs it.
  *
  * Two TypeScript packages are installed through npm aliases (see
- * CONTRIBUTING.md, "TypeScript toolchain"). Only `@typescript/native` declares
- * a `tsc` binary today, and npm links `node_modules/.bin/tsc` to whichever
- * package declaring it installed last, so resolving `@typescript/native` by
- * package path keeps a future TypeScript 6 alias that reclaimed the name from
- * deciding which compiler runs.
+ * CONTRIBUTING.md, "TypeScript toolchain"). Both the TypeScript 7 package and
+ * the TypeScript 6 package behind the other alias declare a `tsc` binary, and
+ * npm links `node_modules/.bin/tsc` to one of them, so resolving
+ * `@typescript/native` by package path keeps the install order from deciding
+ * which compiler runs.
  */
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";

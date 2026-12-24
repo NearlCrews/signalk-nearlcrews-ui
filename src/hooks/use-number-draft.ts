@@ -15,11 +15,7 @@ import { useDraftResetScope } from "./use-reset-drafts.js";
 
 /** Why a draft cannot be committed. Keys the per-reason validation messages. */
 export type NumberDraftInvalidReason =
-  | "empty"
-  | "notANumber"
-  | "notAnInteger"
-  | "belowMin"
-  | "aboveMax";
+  "empty" | "notANumber" | "notAnInteger" | "belowMin" | "aboveMax";
 
 /**
  * Rules that turn a typed string into a number.

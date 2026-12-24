@@ -51,6 +51,7 @@ const containerInitializations = new WeakMap<
 
 /** The Admin's fallback for a module it could not load. */
 function errorModule(message: string): PanelRemoteModule {
+  // biome-ignore lint/correctness/noComponentHookFactories: the Admin builds its fallback module this way, once per failed load.
   function ErrorLoadingComponent(): React.ReactNode {
     return (
       <div className="p-4 text-center">

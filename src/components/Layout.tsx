@@ -37,12 +37,7 @@ export type { SpaceScale };
 export type LayoutAlignment = "start" | "center" | "end" | "stretch";
 /** How a `Cluster` distributes its items along the inline axis. */
 export type LayoutJustification =
-  | "start"
-  | "center"
-  | "end"
-  | "between"
-  | "around"
-  | "evenly";
+  "start" | "center" | "end" | "between" | "around" | "evenly";
 
 /**
  * List elements need real list items; wrap each child so ul and ol stay valid.

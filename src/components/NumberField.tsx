@@ -40,8 +40,7 @@ export interface NumberFieldMessageContext {
  * back; a function builds the message from the rules, including the unit.
  */
 export type NumberFieldMessage =
-  | ReactNode
-  | ((context: NumberFieldMessageContext) => ReactNode);
+  ReactNode | ((context: NumberFieldMessageContext) => ReactNode);
 
 /** Validation messages keyed by the reason a draft cannot be committed. */
 export type NumberFieldMessages = Partial<
