@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `snui-check-consumer` and the federation build check read a remote whose string literals the minifier wrote with backticks, as the one webpack 5.114 runs does. A consumer that moved to webpack 5.114 failed the check with "The built remote consumes host shares (none)", and its version stamps went unread.
+
+### Changed
+
+- The package builds and checks its federation fixtures with webpack 5.114.2, and the development toolchain moved to its current releases, including Biome 2.6, Vitest 5.1, and Vite 8.4. The full dependency audit reports zero advisories.
+- The weekly host contract, workflow tool, and external link checks start from one scheduled workflow, so GitHub no longer switches off the pull request link check after a quiet spell.
+
 ## [0.14.2] - 2026-10-18
 
 ### Fixed

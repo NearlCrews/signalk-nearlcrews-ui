@@ -26,6 +26,7 @@ export interface ValueContext<T> {
 export function createValueContext<T>(defaultValue: T): ValueContext<T> {
   const Context = createContext(defaultValue);
   return {
+    // biome-ignore lint/correctness/noComponentHookFactories: called once per context at module scope, so the provider keeps one identity.
     Provider: ({ children, value }) => (
       <Context value={value}>{children}</Context>
     ),

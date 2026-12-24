@@ -7,11 +7,7 @@ import type { SemanticTone } from "./tone.js";
  * imported so the bundle type stays free of the form entry points.
  */
 type NumberFieldMessageKey =
-  | "aboveMax"
-  | "belowMin"
-  | "empty"
-  | "notAnInteger"
-  | "notANumber";
+  "aboveMax" | "belowMin" | "empty" | "notAnInteger" | "notANumber";
 
 /**
  * Replacements for the package's own English defaults, one group per surface

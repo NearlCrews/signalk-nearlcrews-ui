@@ -75,10 +75,7 @@ export type SaveActionBarFocus = "none" | "status";
  * charge.
  */
 export type SaveActionBarFocusTarget =
-  | HTMLElement
-  | RefObject<HTMLElement | null>
-  | null
-  | undefined;
+  HTMLElement | RefObject<HTMLElement | null> | null | undefined;
 
 /**
  * A Save or Discard handler. Returning nothing is the ordinary case, and an
@@ -88,8 +85,7 @@ export type SaveActionBarFocusTarget =
  * status, or no focus move under `focusOnAction="none"`.
  */
 export type SaveActionBarAction =
-  | (() => void)
-  | (() => SaveActionBarFocusTarget);
+  (() => void) | (() => SaveActionBarFocusTarget);
 
 /** The two buttons the bar renders. */
 type BarAction = "discard" | "save";

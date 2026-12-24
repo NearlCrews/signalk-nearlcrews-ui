@@ -103,7 +103,7 @@ Every workflow installs npm through an inline step named "Set up npm", or "Set u
 
 Two TypeScript compilers are installed on purpose, through npm aliases in `devDependencies`:
 
-- `@typescript/native` is the real `typescript` package at 7.x. `npm run build` and `npm run type-check` run its compiler by path through `scripts/tsc7.mjs`. Only `@typescript/native` claims the `tsc` binary today, but a future TypeScript 6 alias could claim it again and npm links `node_modules/.bin/tsc` to whichever package installed last, so the scripts resolve the compiler by package path rather than by bin name; never call bare `tsc` from a script.
+- `@typescript/native` is the real `typescript` package at 7.x. `npm run build` and `npm run type-check` run its compiler by path through `scripts/tsc7.mjs`. The TypeScript 6 package behind the other alias, installed as `@typescript/old`, claims a `tsc` binary as well, and npm links `node_modules/.bin/tsc` to one of the two, so the scripts resolve the compiler by package path rather than by bin name; never call bare `tsc` from a script.
 - `typescript` is aliased to `@typescript/typescript6`, which provides the TypeScript 6 JavaScript compiler API plus a `tsc6` binary.
 
 The alias exists because tools that import the compiler API, most importantly typescript-eslint, do not yet run under TypeScript 7. Resolving the bare `typescript` specifier to the TypeScript 6 API keeps type-aware linting working while builds use the native compiler.

@@ -37,8 +37,7 @@ export type ColorTokenName =
   | "--snui-color-surface-raised-hover";
 
 type HoverAliasTokenName =
-  | "--snui-color-surface-hover"
-  | "--snui-color-surface-raised-hover";
+  "--snui-color-surface-hover" | "--snui-color-surface-raised-hover";
 
 /**
  * One theme's value for every color token.

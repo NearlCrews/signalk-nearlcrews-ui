@@ -35,11 +35,7 @@ import { HiddenDescription } from "./HiddenDescription.js";
  * columns instead of hand-styling a bare native button.
  */
 export type ButtonVariant =
-  | "primary"
-  | "secondary"
-  | "ghost"
-  | "danger"
-  | "text";
+  "primary" | "secondary" | "ghost" | "danger" | "text";
 /** Alias of the shared {@link Density} vocabulary. */
 export type ButtonSize = Density;
 export type ButtonShape = "default" | "pill";
