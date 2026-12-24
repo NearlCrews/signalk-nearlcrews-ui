@@ -17,15 +17,17 @@ on:
       - "**/*.md"
       - .github/pinned-tools.json
       - .github/workflows/external-docs-links.yml
-  schedule:
-    - cron: "41 7 * * 1"
+  # weekly.yml calls this workflow, so rot in unchanged links surfaces too.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # A called workflow sees its caller's name in github.workflow, so a group
+  # built from it would be the caller's own.
+  group: external-docs-links-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

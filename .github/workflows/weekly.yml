@@ -1,0 +1,28 @@
+name: Weekly checks
+
+# Everything that runs on a schedule starts here, and nothing else has a
+# schedule. GitHub switches off a workflow that has one after 60 days without
+# activity in the repository, and a workflow that is switched off no longer runs
+# on pull requests either. Kept apart, a quiet spell stops only these weekly
+# runs. Turn them back on with `gh workflow enable weekly.yml`.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The calls keep the `./` form because actionlint 1.7.12 rejects the `$/` form
+# zizmor prefers.
+jobs:
+  host-contract:
+    uses: ./.github/workflows/host-contract.yml
+
+  external-links:
+    uses: ./.github/workflows/external-docs-links.yml
