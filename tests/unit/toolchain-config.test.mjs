@@ -44,13 +44,35 @@ describe("workflow concurrency", () => {
   // is a fixed name and it never cancels.
   const GLOBAL_QUEUES = new Set(["npm-publish.yml"]);
 
+  const isCalled = (source) => /^ {2}workflow_call:/m.test(source);
+
   it("names every group after the workflow, never by a literal", () => {
     for (const { name, source } of WORKFLOWS) {
-      if (GLOBAL_QUEUES.has(name)) continue;
+      if (GLOBAL_QUEUES.has(name) || isCalled(source)) continue;
       expect(source, `${name} has no concurrency group`).toMatch(
         /^concurrency:\n {2}group: \$\{\{ github\.workflow \}\}-/m,
       );
     }
+  });
+
+  it("names a called workflow's group after its file", () => {
+    // A called workflow sees its caller's name in github.workflow, so a group
+    // built from that name would be the caller's own and cancel it.
+    const called = WORKFLOWS.filter(({ source }) => isCalled(source));
+    expect(called.map(({ name }) => name)).not.toEqual([]);
+    for (const { name, source } of called) {
+      expect(source).toContain(`\n  group: ${name.replace(/\.yml$/, "")}-\${{`);
+    }
+  });
+
+  it("keeps every schedule in weekly.yml, away from pull requests", () => {
+    // GitHub switches a scheduled workflow off after 60 quiet days, and it then
+    // stops running on every other event too.
+    const scheduled = WORKFLOWS.filter(({ source }) =>
+      /^ {2}schedule:/m.test(source),
+    );
+    expect(scheduled.map(({ name }) => name)).toEqual(["weekly.yml"]);
+    expect(scheduled[0].source).not.toMatch(/^ {2}(?:push|pull_request):/m);
   });
 });
 

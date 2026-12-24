@@ -16,16 +16,18 @@ name: Host contract drift
 # pin. Neither job is a required check.
 
 on:
-  schedule:
-    - cron: "17 6 * * 1"
+  # weekly.yml calls this workflow.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A called workflow sees its caller's name in github.workflow, so a group
+  # built from it would be the caller's own.
+  group: host-contract-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   drift:
@@ -38,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Floating on the active LTS line; see the pin policy in ci.yml.
           node-version: 24
@@ -101,7 +103,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Floating on the active LTS line; see the pin policy in ci.yml.
           node-version: 24
