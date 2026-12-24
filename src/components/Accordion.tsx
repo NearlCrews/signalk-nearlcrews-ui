@@ -1,5 +1,4 @@
 import {
-  Children,
   cloneElement,
   type HTMLAttributes,
   isValidElement,
@@ -10,6 +9,7 @@ import {
 import { useControllableState } from "../hooks/use-controllable-state.js";
 import { classNames } from "../utils/class-names.js";
 import { packageError } from "../utils/errors.js";
+import { flattenChildren } from "../utils/react-node.js";
 import { warnOnce } from "../utils/warn-once.js";
 import {
   CollapsibleSection,
@@ -99,7 +99,7 @@ export function Accordion({
   ref,
   ...props
 }: AccordionProps): React.JSX.Element {
-  const sections = Children.toArray(children).map((child) => {
+  const sections = flattenChildren(children).map((child) => {
     if (
       !isValidElement<CollapsibleSectionProps>(child) ||
       child.type !== CollapsibleSection

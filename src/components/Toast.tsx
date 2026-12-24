@@ -1101,9 +1101,13 @@ export function ToastRegion<T extends ToastContent = ToastContent>({
       queued.add(item.key);
       if (host === null || spoken.has(item.key)) continue;
       const live = resolveToastLive(item.content);
+      const escapedKey =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(item.key)
+          : item.key.replaceAll(/["\\]/g, "\\$&");
       const card =
         regionRef.current?.querySelector(
-          `[data-snui-toast-key="${item.key}"]`,
+          `[data-snui-toast-key="${escapedKey}"]`,
         ) ?? null;
       if (live === "off" || card === null) {
         spoken.set(item.key, () => undefined);

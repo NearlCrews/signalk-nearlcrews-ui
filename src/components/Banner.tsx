@@ -22,7 +22,7 @@ import { resolveBundledLabel } from "../utils/labels.js";
 import { DEFAULT_DISMISS_LABEL } from "../utils/panel-label-defaults.js";
 import { usePanelLabels } from "../utils/panel-labels.js";
 import { definedProps } from "../utils/props.js";
-import { hasReactContent } from "../utils/react-node.js";
+import { hasReactContent, reactNodeText } from "../utils/react-node.js";
 import {
   useAnnouncingTiming,
   useRepeatAnnouncement,
@@ -258,8 +258,12 @@ export function Banner({
                     {/* Stops the title and the body running together for a
                         reader taking the banner in one pass. It sits beside
                         the title rather than inside it, so a landmark named by
-                        the title is not named "Provider unavailable .". */}
-                    <span className={VISUALLY_HIDDEN_CLASS}>. </span>
+                        the title is not named "Provider unavailable .". When
+                        the title already ends with terminal punctuation, only
+                        a space is emitted to avoid double punctuation. */}
+                    <span className={VISUALLY_HIDDEN_CLASS}>
+                      {/[.?!…]$/.test(reactNodeText(title)) ? " " : ". "}
+                    </span>
                   </>
                 ) : null}
                 <div className="snui-banner__body" id={bodyId}>

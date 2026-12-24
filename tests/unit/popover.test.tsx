@@ -189,11 +189,13 @@ describe("Popover surface", () => {
     );
 
     // DialogTrigger labels the surface by its trigger through context, which
-    // outranks an aria-label unless the popover clears it.
+    // outranks an aria-label unless the popover clears it via PopoverContext.
     await user.click(screen.getByRole("button", { name: "Show details" }));
-    expect(
-      screen.getByRole("dialog", { name: "Chart details" }),
-    ).toBeInTheDocument();
+    const labelledDialog = screen.getByRole("dialog", {
+      name: "Chart details",
+    });
+    expect(labelledDialog).toBeInTheDocument();
+    expect(labelledDialog).not.toHaveAttribute("aria-labelledby");
     await user.keyboard("{Escape}");
 
     await openInfo(user);
@@ -261,7 +263,7 @@ describe("Popover", () => {
     const popover = screen.getByRole("dialog", { name: "Info" });
     expect(popover).toHaveTextContent("Hint text");
     expect(popover).toHaveClass("snui-popover");
-    expect(popover).toHaveStyle({ zIndex: "var(--snui-z-overlay)" });
+    expect(popover.style.zIndex).toBe("var(--snui-z-overlay)");
     expect(popover.closest(".snui-root")).not.toBeNull();
     expect(ref.current).toBe(popover);
   });
@@ -291,6 +293,20 @@ describe("Popover", () => {
 
     await user.click(screen.getByRole("button", { name: "Busy" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens once a blocked trigger becomes unblocked", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderInPanel(
+      popoverWith(<Button ariaDisabled>Status</Button>),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Status" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    rerender(panel(popoverWith(<Button>Status</Button>)));
+    await user.click(screen.getByRole("button", { name: "Status" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Popover body");
   });
 
   it("closes on Escape and restores focus to the trigger", async () => {

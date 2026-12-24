@@ -1,6 +1,7 @@
 import {
   DISABLED_DECLARATIONS,
   FORCED_COLORS_INVALID_DECLARATIONS,
+  INVALID_FIELD_SELECTOR,
   INVALID_OUTLINE_DECLARATIONS,
   TRACK_THICKNESS,
   TRACK_THICKNESS_COARSE,
@@ -94,17 +95,9 @@ ${TRACK_SHAPE_DECLARATIONS}
 ${trackFill("right", TRACK_COLORS, "  ")}
 }
 
-/*
- * A gradient direction is physical, so a right-to-left slider fills from the
- * right. Chromium and Edge 118 and 119 match no :dir() selector, so there an
- * RTL slider keeps filling from the left while its thumb moves from the
- * right; the guard states that loss rather than leaving the engine to drop
- * the rule unseen.
- */
-@supports selector(:dir(rtl)) {
-  .snui-range:dir(rtl)::-webkit-slider-runnable-track {
-${trackFill("left", TRACK_COLORS, "    ")}
-  }
+/* A gradient direction is physical, so a right-to-left slider fills from the right. */
+.snui-range:dir(rtl)::-webkit-slider-runnable-track {
+${trackFill("left", TRACK_COLORS, "  ")}
 }
 
 /*
@@ -140,12 +133,12 @@ ${THUMB_FACE_DECLARATIONS}
  * with it would flatten the two halves into one bar, and the boundary between
  * them is where the value reads, which is what the operator has to correct.
  */
-.snui-range[aria-invalid="true"] {
+.snui-range${INVALID_FIELD_SELECTOR} {
   --snui-range-progress-color: var(--snui-color-danger);
 }
 
 /* The same shape every invalid value control carries beside the color. */
-.snui-range[aria-invalid="true"]:not(:focus-visible) {
+.snui-range${INVALID_FIELD_SELECTOR}:not(:focus-visible) {
 ${INVALID_OUTLINE_DECLARATIONS}
 }
 
@@ -193,7 +186,7 @@ ${DISABLED_DECLARATIONS}
    * The invalid outline the root sheet reconstructs for every field, which
    * stands aside while the focus ring owns the outline.
    */
-  .snui-range[aria-invalid="true"]:not(:focus-visible) {
+  .snui-range${INVALID_FIELD_SELECTOR}:not(:focus-visible) {
 ${FORCED_COLORS_INVALID_DECLARATIONS}
   }
 
@@ -207,10 +200,8 @@ ${FORCED_COLORS_INVALID_DECLARATIONS}
 ${trackFill("right", FORCED_TRACK_COLORS, "    ")}
   }
 
-  @supports selector(:dir(rtl)) {
-    .snui-range:dir(rtl)::-webkit-slider-runnable-track {
-${trackFill("left", FORCED_TRACK_COLORS, "      ")}
-    }
+  .snui-range:dir(rtl)::-webkit-slider-runnable-track {
+${trackFill("left", FORCED_TRACK_COLORS, "    ")}
   }
 
   .snui-range::-webkit-slider-thumb {
@@ -243,10 +234,8 @@ ${FORCED_COLORS_THUMB_DECLARATIONS}
 ${trackFill("right", FORCED_DISABLED_TRACK_COLORS, "    ")}
   }
 
-  @supports selector(:dir(rtl)) {
-    .snui-range:disabled:dir(rtl)::-webkit-slider-runnable-track {
-${trackFill("left", FORCED_DISABLED_TRACK_COLORS, "      ")}
-    }
+  .snui-range:disabled:dir(rtl)::-webkit-slider-runnable-track {
+${trackFill("left", FORCED_DISABLED_TRACK_COLORS, "    ")}
   }
 
   .snui-range:disabled::-webkit-slider-thumb {

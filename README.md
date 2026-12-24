@@ -15,27 +15,23 @@ The package is intentionally distinct from the official Signal K user interface 
 
 The package is a public npm dependency for NearlCrews Signal K projects. It is not a Signal K plugin, webapp, or App Store package. The API may still change during the `0.x` series, so consumers should pin an exact version.
 
-## What's new in 0.14.2
+## What's new in 0.15.0
 
-Version 0.14.2 moves the package to React Aria 3.53.1 and React Aria Components 1.22.1 and fixes `snui-check-consumer` for them. React Aria 3.53 reads `window.screen.orientation` the moment it loads, and the browser the check simulates had no `screen`, so a consumer whose lockfile resolved 3.53 failed with "Cannot read properties of undefined (reading 'orientation')". A consumer that held React Aria at 3.52 to keep the check passing can drop the hold with this release. This package's components, styles, and public types are unchanged.
+Version 0.15.0 modernizes the library to ES2023 and current web standards for Signal K Server `master`, adds Signal K plugin compliance checks and ESM host-global remote support to `snui-check-consumer`, ships dual ESM and CommonJS outputs for `/federation`, adds `<UnitText>`, upgrades React Aria to 3.54.0 and React Aria Components to 1.23.0, and fixes several control and overlay bugs. Read the [0.15.0 migration notes](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/docs/migration.md#changes-in-0150) before moving a pin from 0.14.
 
-Version 0.14.1 fixed the same check for panels built with webpack 5.112.0 or newer, which moved the range encoder the check uses to read a remote entry's shared versions.
+- **Modern web and Signal K `master` alignment.** Output targets ES2023 and requires Chromium or Edge 124+, Firefox 146+, or Safari 17.5+, removing legacy `:dir(rtl)` fallback guards, enabling native `:user-invalid` field styling alongside `aria-invalid`, and migrating internal React Aria imports to subpath exports.
+- **Dual `/federation` and host-harness upgrades.** `signalk-nearlcrews-ui/federation` now ships both ESM and CommonJS entries and exports `SIGNALK_HOST_GLOBALS`, while `signalk-nearlcrews-ui/host-harness` adds `installHostReactGlobals` and `HostPanelFrame.chrome`.
+- **Stronger `snui-check-consumer` validation.** The CLI now enforces Signal K plugin and App Store manifest rules, validates Vite and other ESM host-global remotes (including `--runtime`), scans nested `public/` asset directories, and reads backtick-quoted federation output from Webpack 5.114+.
+- **New `<UnitText>` primitive.** Renders a reading with a `UnitContent` or standalone `NamedUnit` using the same accessible symbol-hiding contract as `Metric` and `NumberField`.
+- **Control and overlay fixes.** `NumberField` handles native `validity.badInput` on `<input type="number">`, blocked `Button` and `Popover` triggers no longer latch `usePress` across unblock, `Popover` clears inherited `aria-labelledby`, `DataGrid` renders standalone outside `PanelRoot`, and sticky `ActionBar` docking avoids React re-renders while docked state is unchanged.
 
-Everything 0.14.0 brought ships here too. It is an accessibility and correctness release with two changes that can move a consumer's test queries, so read the [0.14.0 migration notes](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/docs/migration.md#changes-in-0140) before moving a pin from 0.13.
-
-- **Focus stays where the reader is.** After Try again recovers a crashed panel, focus returns to the panel root instead of the page body. `CollapsibleSection` and `Tab` take `ariaDisabled` with `disabledReason`, and `SaveActionBar` keeps a focused Save or Discard button focusable when it goes idle, so no control is disabled out from under the reader.
-- **Invalid and read-only states are visible in every theme.** `Checkbox`, `RadioGroup`, `RangeInput`, and `Switch` draw the dashed danger outline text inputs already had, and a read-only `Switch` or `RadioGroup` no longer looks interactive.
-- **Contrast holds on a hovered selected row.** Three Light tokens darken slightly so control boundaries and disabled text keep 3:1 there.
-- **Names and descriptions read correctly.** A `Popover` is named by its `aria-label`, `SecretInput`'s reveal button names its field ("Show API token"), and `NumberField` reads an `aria-describedby` passed through `inputProps`.
-- **New props.** `PanelErrorBoundary.resetKeys`, `RadioGroup.required` and `form`, `Metric.announceKey`, and `ToastQueueOptions.maxQueued`. Timed toasts pause while the page is hidden.
-- **A friendlier `snui-check-consumer`.** It takes `--help` and `--version`, lists every option, and names the fix when the package or a file it needs is missing.
-
-The full list, with every fix, is in the [0.14.2 changelog](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/CHANGELOG.md#0142---2026-10-18) and the 0.14.1 and 0.14.0 entries beneath it.
+The full list, with every change and fix, is in the [0.15.0 changelog](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/CHANGELOG.md#0150---2026-12-23).
 
 ## Compatibility
 
 | Version  | React peers                                 |
 | -------- | ------------------------------------------- |
+| `0.15.x` | `^19.2.0`                                   |
 | `0.14.x` | `^19.2.0`                                   |
 | `0.13.x` | `^19.2.0`                                   |
 | `0.12.x` | `^19.2.0`                                   |
@@ -51,16 +47,16 @@ The full list, with every fix, is in the [0.14.2 changelog](https://github.com/N
 | `0.2.x`  | `>=19.2 <20`                                |
 | `0.1.x`  | `>=19.2 <20`                                |
 
-The React peer range is the only column that has ever moved. Every released line targets ES2022, ships classic `var` and output-module ESM Module Federation remotes, is verified in Playwright Chromium, Firefox, WebKit, and mobile Chromium, and stays presentational: each consumer verifies its own Signal K Admin integration.
+The React peer range is the only column that has ever moved. Released `0.1.x` through `0.14.x` builds targeted ES2022, and `0.15.x` targets ES2023 (matching Signal K Server `master`). The package supports classic `var` and ESM Module Federation remotes as well as Vite and other ESM host-global remotes, is verified in Playwright Chromium, Firefox, WebKit, and mobile Chromium, and stays presentational: each consumer verifies its own Signal K Admin integration.
 
 ## Requirements
 
 - React and React DOM 19.2 or newer within the React 19 release line
-- Chromium or Edge 118 or newer, Firefox 146 or newer, or Safari 17.4 or newer
+- Chromium or Edge 124 or newer, Firefox 146 or newer, or Safari 17.5 or newer
 - Signal K Server 2.24 or newer, and a later release for some remote formats, as the floor summary below sets out
 - A consumer build that bundles this package into its configuration-panel remote
 
-The browser floors come from native CSS `@scope`, which became available in Chromium and Edge 118, Firefox 146, and Safari 17.4. `PanelRoot` throws a clear compatibility error when `CSSScopeRule` is unavailable instead of silently rendering unstyled controls. Signal K installations that embed an older browser engine must update that engine before adopting this package. Right-to-left caret mirroring, select indicator placement, the range fill direction, the direction of an indeterminate progress bar, and the mirroring of the Night resize grip additionally use `:dir()`, which Chromium added in 120; Chromium and Edge 118 and 119 skip those presentational rules, drawing them left to right, while everything else renders correctly. Arrow-key movement does not depend on the selector, because `Tabs` and `SegmentedControl` read the direction from the computed style.
+The browser floors come from native CSS `@scope`, `:dir()`, and `:user-invalid` support across Chromium and Edge 124, Firefox 146, and Safari 17.5. `PanelRoot` throws a clear compatibility error when `CSSScopeRule` is unavailable instead of silently rendering unstyled controls. Signal K installations that embed an older browser engine must update that engine before adopting this package.
 
 The package renders in the browser only. Theme resolution reads `window` interfaces such as `localStorage` while mounting, so the package does not support hydrating into a server-rendered document. Static rendering with `renderToStaticMarkup` is supported, because the shipped consumer check relies on it: the theme context supplies a server snapshot for exactly that path.
 
@@ -76,7 +72,7 @@ The consumer bundles this package and its React Aria dependencies into the remot
 
 The floor depends on the remote format a panel ships: Signal K 2.24 for a classic Webpack `var` remote, with 2.29 recommended, 2.25 for a Webpack module remote in a `"type": "module"` package, and 2.27 for a Vite or other module remote on the host-global React shims. The [design contract](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/docs/design-contract.md#signal-k-floor-by-remote-format) holds the table and records why each floor sits where it does. `npm run host-contract:loader`, described under the host contract below, reports when the loader code those floors rest on changes.
 
-The repository builds real production classic `var` and output-module ESM Module Federation remotes. Its browser harness loads those containers through the published host harness, which mirrors the Signal K Admin loader's share scope, script routing, and configuration view. It does not reproduce the complete Signal K Admin bootstrap or the ESM host-global shim path, so each consumer must retain a production remote-load check against its supported Signal K host.
+The repository builds real production classic `var` and output-module ESM Module Federation remotes. Its browser harness loads those containers through the published host harness, which mirrors the Signal K Admin loader's share scope, ESM host React globals, script routing, and configuration view. It does not reproduce the complete Signal K Admin bootstrap, so each consumer must retain a production remote-load check against its supported Signal K host.
 
 ## Signal K Admin host dependencies
 
@@ -107,7 +103,7 @@ new ModuleFederationPlugin({
 });
 ```
 
-`shared` declares `react` and `react-dom` as singletons with `requiredVersion` set to this package's peer range and `import: false`, and no `strictVersion`. `hostNotes` records why, and begins: "Signal K Admin 2.24.0 and 2.25.0 register their React share as 19.0.0 while shipping a newer React; every release from 2.26.0 registers React.version." A strict check would therefore refuse to mount on those two supported hosts. The entry is CommonJS and carries its own declarations, and the repository's own fixtures build from it, so the map a consumer spreads is the map the package was verified with.
+`shared` declares `react` and `react-dom` as singletons with `requiredVersion` set to this package's peer range and `import: false`, and no `strictVersion`. `hostNotes` records why, and begins: "Signal K Admin 2.24.0 and 2.25.0 register their React share as 19.0.0 while shipping a newer React; every release from 2.26.0 registers React.version." A strict check would therefore refuse to mount on those two supported hosts. The entry ships both ESM and CommonJS outputs with declarations and also exports `SIGNALK_HOST_GLOBALS` for Vite and other ESM consumers aliasing React to Signal K Admin's `window.__SK_*` globals. The repository's own fixtures build from it, so the map a consumer spreads is the map the package was verified with.
 
 ### Checking a consumer build
 
@@ -119,34 +115,34 @@ npx snui-check-consumer --root . --remote public/remoteEntry.js --baseline scrip
 
 `--root` resolves against the working directory, and every other path resolves against `--root`. Run the command after the panel build in the consumer's own check script. An option that takes a value takes the one argument after it, so repeat `--asset`, `--expect`, or `--expect-unsupported` for each value: an unknown option, or an argument that is neither an option nor the value of one, fails the run rather than being ignored.
 
-The command checks remotes built with Webpack's `ModuleFederationPlugin`. A Vite or other module remote on the Admin's React globals is an integration the package supports and this command does not check: the entry check fails with a sentence that says so, rather than as a share map mismatch.
+The command checks both Webpack `ModuleFederationPlugin` remotes (classic `var` and ESM `module`) and Vite or other ESM host-global remotes in `"type": "module"` packages, and also verifies Signal K plugin manifest compliance (valid SemVer version, no forbidden install lifecycle scripts, no bundled App Store plugins in runtime dependencies, no legacy `baconjs < 3` or `react < 19`, and `engines.node` plus `signalk` metadata for App Store packages).
 
 The command runs the consumer's own code. It loads the installed package's federation entry, loads and calls the Webpack configuration it finds beside `--root`, and evaluates a classic remote entry; with `--runtime` it evaluates the whole built remote. The contexts it evaluates in answer browser globals but are not a security boundary, so point the command only at a build and a working tree the operator trusts.
 
 It checks, in this order, and stops at the first failure:
 
-1. `package.json` pins an exact version in `devDependencies`, and the installed `node_modules/signalk-nearlcrews-ui` is that version. A pin in `dependencies`, `optionalDependencies`, or `peerDependencies` (unless `peerDependenciesMeta` marks it optional, since npm installs a required peer too) fails: the remote bundles the package, and a runtime entry makes every App Store install fetch this package, React Aria, and, because npm installs peer dependencies, React and React DOM into the server's `node_modules`. Pass `--runtime-dependency` only when the plugin's server code imports the package itself, such as `signalk-nearlcrews-ui/format`; the report still names that cost. Every field that declares the package must then pin the same exact version, because the remote bundles one and the server installs the other.
+1. `package.json` passes Signal K plugin compliance checks, pins an exact version in `devDependencies`, and the installed `node_modules/signalk-nearlcrews-ui` is that version. A pin in `dependencies`, `optionalDependencies`, or `peerDependencies` (unless `peerDependenciesMeta` marks it optional, since npm installs a required peer too) fails: the remote bundles the package, and a runtime entry makes every App Store install fetch this package, React Aria, and, because npm installs peer dependencies, React and React DOM into the server's `node_modules`. Pass `--runtime-dependency` only when the plugin's server code imports the package itself, such as `signalk-nearlcrews-ui/format`; the report still names that cost. Every field that declares the package must then pin the same exact version, because the remote bundles one and the server installs the other.
 2. `keywords` include `signalk-plugin-configurator`, without which the server mounts no panel, and `--remote` is `public/remoteEntry.js`, the directory the server serves and the file name the Admin finds the script by.
-3. The entry is a Webpack container that exposes `./PluginConfigurationPanel` and carries none of the library itself. The server writes every configurator's entry into the head of every Admin page whether or not its panel opens, so a library inside the entry would load for every Admin user.
+3. The entry exposes `./PluginConfigurationPanel` and carries none of the library itself. Classic remotes must carry a Webpack Module Federation container runtime; `"type": "module"` packages may ship either a Webpack module remote or an ESM host-global remote. The server writes every configurator's entry into the head of every Admin page whether or not its panel opens, so a library inside the entry would load for every Admin user.
 4. The entry matches the script tag the server writes for the package's `type`. With `"type": "module"` it must export `get` and `init`. Otherwise the entry, evaluated alone, must leave a container with `get` and `init` on the global the Admin reads: the package name with `-`, `@`, and `/` replaced by underscores, or the name `--container` gives. `--container` works with or without `--runtime`, and is refused for a `"type": "module"` package, whose container comes from the module's exports.
-5. The remote's JavaScript files, taken together, carry this version's `data-snui-version` stamp and no other version's, and none of them bundles a React runtime, a development JSX runtime, or the host harness.
-6. The remote consumes exactly the published share map, and the first of `webpack.config.cjs`, `webpack.config.js`, and `webpack.config.mjs` found beside `--root` declares it, written as CommonJS or as an ES module and exporting an object, a function, a promise, or an array of those; `--webpack-config` names another file.
-7. Every CSS file beside the entry names only the installed release's public tokens, the documented consumer hooks, and the `snui-panel` container, with no name a CSS modules pipeline has renamed. A renamed or misspelled token fails silently in the browser, where the panel loses its theme in Dark and Night.
+5. The remote's JavaScript files (recursively scanned under the remote directory unless `--asset` narrows them), taken together, carry this version's `data-snui-version` stamp and no other version's, and none of them bundles a React runtime, a development JSX runtime, or the host harness.
+6. For Webpack containers, the remote consumes exactly the published share map, and the first of `webpack.config.cjs`, `webpack.config.js`, and `webpack.config.mjs` found beside `--root` declares it, written as CommonJS or as an ES module and exporting an object, a function, a promise, or an array of those; `--webpack-config` names another file.
+7. Every CSS file under the remote directory names only the installed release's public tokens, the documented consumer hooks, and the `snui-panel` container, with no name a CSS modules pipeline has renamed. A renamed or misspelled token fails silently in the browser, where the panel loses its theme in Dark and Night.
 8. With `--stats <path>`, the Webpack stats record no build errors, and the module graph bundles nothing from React except the production JSX runtime, nothing from React DOM or `scheduler`, exactly one copy of this package, and at most one copy each of `react-aria`, `react-aria-components`, `react-stately`, and every `@internationalized` package. Emit the stats with `webpack --json`, or with `stats.toJson({ errors: true, modules: true, nestedModules: true })`.
 9. With `--styles <dir>`, no CSS module class used in the panel source under that directory lands on a package component through a single class selector. Such a rule loses to the package's scoped rules as soon as the package sets the same property; the doubled class the design contract names is the supported override. The check follows default, namespace, and named imports of a CSS module. A class it cannot check, because its module is imported through a bundler alias or a package path or does not exist, is reported rather than skipped, so import CSS modules by a path relative to the component. Point `--styles` at the directory that holds the panel's components and their CSS modules.
 10. With `--baseline <path>`, the gzip size of the remote's JavaScript and CSS stays within the recorded allowance. The baseline is a JSON object with `gzipBytes` (the recorded size), `maximumIncreasePercent` (the growth the check allows over it), and an optional `approvedCeilingGzipBytes` (an explicitly approved size above that allowance).
 
-The report always gives the entry's own gzip size, beside the total when there is a baseline, because the entry loads on every Admin page and the rest only when the panel opens. Without `--asset`, every JavaScript and CSS file beside the remote entry counts as part of the remote, which inflates the size baseline and can trip the React runtime scan for a plugin that serves other bundles from the same directory; the repeatable `--asset <name>` names the remote's own files, and the remote entry is always included.
+The report always gives the entry's own gzip size, beside the total when there is a baseline, because the entry loads on every Admin page and the rest only when the panel opens. Without `--asset`, every JavaScript and CSS file under the remote directory counts as part of the remote, which inflates the size baseline and can trip the React runtime scan for a plugin that serves other bundles from the same directory; the repeatable `--asset <name>` names the remote's own files, and the remote entry is always included.
 
 #### Rendering the panel the way the host loads it
 
 Those checks read the built files. `--runtime` also evaluates them and renders the exposed component to static markup, which is what catches a chunk that throws as it evaluates, a panel that cannot open on a fresh install, a panel that renders nothing or saves during render, and a stale copy of this package rendering under a current pin:
 
 ```sh
-npx snui-check-consumer --root . --remote public/remoteEntry.js --runtime --expose ./PluginConfigurationPanel --expect "Loading conversions"
+npx snui-check-consumer --root . --remote public/remoteEntry.js --runtime --expect "Loading conversions"
 ```
 
-A classic remote runs in a Node context that answers what a panel remote reads while it evaluates. A module remote runs in a worker thread that imports the entry by file URL, so both formats the Admin loads can be rendered. Either way the check initializes the share scope with the consumer's own React and React DOM, gets the exposed module, and renders it in turn:
+A classic remote runs in a Node context that answers what a panel remote reads while it evaluates. A module remote runs in a worker thread that imports the entry by file URL and installs the host `window.__SK_REACT*__` globals alongside the share scope, so Webpack module remotes and ESM host-global remotes can both be rendered. Either way the check initializes the share scope with the consumer's own React and React DOM, gets the exposed module, and renders it in turn:
 
 1. Without the native CSS `@scope` interface, which is what `supportsNativeCssScope` looks for, asserting the compatibility notice a browser without it gets.
 2. With `configuration` undefined, which the Admin passes a plugin nobody has configured, asserting the `data-snui-version` stamp of exactly the installed version and no other.
@@ -155,7 +151,7 @@ A classic remote runs in a Node context that answers what a panel remote reads w
 
 The check owns the browser knowledge, so a consumer never maintains a list of the globals React Aria sets up on import.
 
-Only `--expose` is required, naming the module the remote exposes. `--props` takes a JSON object passed to the panel as its props, `configuration` included, for a panel that needs a saved configuration to show what `--expect` looks for. The host's `save` callback always comes from the check, and a panel that calls it during any render is reported.
+`--expose` defaults to `./PluginConfigurationPanel` when omitted under `--runtime`. `--props` takes a JSON object passed to the panel as its props, `configuration` included, for a panel that needs a saved configuration to show what `--expect` looks for. The host's `save` callback always comes from the check, and a panel that calls it during any render is reported.
 
 `--expect` names text the rendered panel must contain and may be repeated; it applies to the `--props` render when there is one, and to the unconfigured render otherwise. `--expect-unsupported` does the same for the compatibility render, and replaces the default assertion on this package's own notice for a panel that passes `PanelShell` an `unsupported` element of its own. `--no-compatibility-render` skips that render for a panel that deliberately renders no notice, so it fails beside `--expect-unsupported`, whose text that render would hold. Every runtime option needs `--runtime`, and passing one without it fails rather than checking less than the consumer asked for.
 
@@ -172,7 +168,7 @@ The inventory does not describe the loader, which has changed its share and scri
 Install an exact version as a development dependency because the consumer bundles the package into its panel remote:
 
 ```sh
-npm install --save-dev --save-exact signalk-nearlcrews-ui@0.14.2
+npm install --save-dev --save-exact signalk-nearlcrews-ui@0.15.0
 ```
 
 For unpublished local changes, build and pack this repository, then install the resulting tarball. `--pack-destination ..` keeps the tarball out of the repository tree:
@@ -180,7 +176,7 @@ For unpublished local changes, build and pack this repository, then install the 
 ```sh
 npm run build
 npm pack --ignore-scripts --pack-destination ..
-npm install --save-dev --save-exact ../signalk-nearlcrews-ui-0.14.2.tgz
+npm install --save-dev --save-exact ../signalk-nearlcrews-ui-0.15.0.tgz
 ```
 
 Do not configure this package as a runtime Module Federation share. Each plugin should embed the selected package version in its own remote while resolving React and React DOM from the Signal K Admin host through the integration supported by its bundler.
@@ -224,9 +220,9 @@ import {
 
 `signalk-nearlcrews-ui/format` publishes the formatting and state helpers (`formatRelativeAge`, `formatRelativeAgeSince`, `RELATIVE_AGE_EN`, `RELATIVE_AGE_NARROW`, `resolveFreshness`, `resolveReachability`, `REACHABILITY_STATUS`, `formatCount`, and `joinList`) with no React anywhere in its module graph, for a worker, a service worker, or a plain Node script; the package root exports the same helpers for panel code. A plugin whose server code imports it keeps the package in `dependencies` and passes `--runtime-dependency` to the consumer check. `signalk-nearlcrews-ui/tokens.css` is the one stylesheet entry point. Importing the stylesheet does not import or execute React, so panels in other frameworks can use the tokens described under theme preference below. Installing the package still resolves its declared dependencies and React peer dependencies; the stylesheet is not a dependency-free package split.
 
-Three entries serve tooling rather than a panel. `signalk-nearlcrews-ui/federation` is the CommonJS Module Federation share map described under the host dependencies above, and `signalk-nearlcrews-ui/package.json` exposes the manifest so a build script can read the installed version through Node resolution.
+Three entries serve tooling rather than a panel. `signalk-nearlcrews-ui/federation` is the dual ESM and CommonJS Module Federation share map and host-global registry described under the host dependencies above, and `signalk-nearlcrews-ui/package.json` exposes the manifest so a build script can read the installed version through Node resolution.
 
-`signalk-nearlcrews-ui/host-harness` is browser test tooling: `createHostShareScope`, `loadPanelRemote`, and `HostPanelFrame` load a consumer's built remote the way the Signal K Admin loader does, from the fallback share scope and the script tag type through the configuration view around the panel, so a consumer's browser fixture does not rebuild the loader. It mirrors the Signal K Admin loader at the release the host contract baseline tracks, opens the panel with `configuration` unset unless the fixture passes one, and replaces it with what the panel saves, as the Admin does. Import it from a test fixture only: `snui-check-consumer` fails a remote that bundles it. The API reference's [host harness section](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/docs/api-reference.md#host-harness) lists its props and options.
+`signalk-nearlcrews-ui/host-harness` is browser test tooling: `createHostShareScope`, `installHostReactGlobals`, `loadPanelRemote`, and `HostPanelFrame` load a consumer's built remote the way the Signal K Admin loader does, from the fallback share scope, ESM host React globals, and script tag type through the configuration view around the panel, so a consumer's browser fixture does not rebuild the loader. It mirrors the Signal K Admin loader at the release the host contract baseline tracks, opens the panel with `configuration` unset unless the fixture passes one, and replaces it with what the panel saves, as the Admin does. Import it from a test fixture only: `snui-check-consumer` fails a remote that bundles it. The API reference's [host harness section](https://github.com/NearlCrews/signalk-nearlcrews-ui/blob/main/docs/api-reference.md#host-harness) lists its props and options.
 
 Every JavaScript entry also carries a `default` condition, so a CommonJS consumer such as a Node test runner can `require` it on Node 22.12 or newer.
 
@@ -465,11 +461,11 @@ A touch kiosk whose browser reports a fine pointer keeps the 40-pixel desktop co
 
 The repository ships a fixture page that renders every exported component. The top of that page in each theme:
 
-![Component showcase in the Light theme](https://unpkg.com/signalk-nearlcrews-ui@0.14.2/docs/screenshots/showcase-light.png)
+![Component showcase in the Light theme](https://unpkg.com/signalk-nearlcrews-ui@0.15.0/docs/screenshots/showcase-light.png)
 
-![Component showcase in the Dark theme](https://unpkg.com/signalk-nearlcrews-ui@0.14.2/docs/screenshots/showcase-dark.png)
+![Component showcase in the Dark theme](https://unpkg.com/signalk-nearlcrews-ui@0.15.0/docs/screenshots/showcase-dark.png)
 
-![Component showcase in the Night theme](https://unpkg.com/signalk-nearlcrews-ui@0.14.2/docs/screenshots/showcase-night.png)
+![Component showcase in the Night theme](https://unpkg.com/signalk-nearlcrews-ui@0.15.0/docs/screenshots/showcase-night.png)
 
 The Night palette preserves red for dark-adapted vision at the helm. The showcase page itself lives in the fixtures directory of the repository and builds with the browser fixture bundle.
 

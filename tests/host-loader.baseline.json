@@ -6,8 +6,9 @@
     "findRemoteEntryScript": "b6856090b912975dd862792f18d0081cd2752f790bd2af1a3376836b5cd39129",
     "%ADDONSCRIPTS% replacement": "541871610fde8c16dd01963597dd4c4babb8deaedd154dbe7443212f010161a7",
     "mountWebModules": "3bd264208b049e0b88aaf04c297b01fa8d30f05578dd138f266ca72563c62ce4",
-    "EmbeddedPluginConfigurationForm": "3f0f0fc55f91ee3cdbe8902366baba9d59797cb4ff0b31a28db589103a3d4d42"
+    "EmbeddedPluginConfigurationForm": "3f0f0fc55f91ee3cdbe8902366baba9d59797cb4ff0b31a28db589103a3d4d42",
+    "ESM host React globals": "27f59b6ff7080cf41147bcc71f3841352909b32401ca368aacc485579f99a979"
   },
   "repository": "SignalK/signalk-server",
-  "tag": "v2.33.0"
+  "tag": "v2.38.2"
 }

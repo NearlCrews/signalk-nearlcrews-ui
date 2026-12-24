@@ -9,6 +9,7 @@ import {
   HOST_HARNESS_MARKER,
   type HostConfigurationPanelProps,
   HostPanelFrame,
+  installHostReactGlobals,
   loadPanelRemote,
   type PanelRemoteContainer,
 } from "../../src/host-harness.js";
@@ -329,5 +330,41 @@ describe("HostPanelFrame", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(PACKAGE_NAME)).toBeInTheDocument();
     expect(screen.getByText("Panel exploded")).toBeInTheDocument();
+  });
+
+  it("renders the Admin card header when chrome is admin-card", async () => {
+    registerClassic(panelContainer());
+
+    render(
+      <HostPanelFrame
+        chrome="admin-card"
+        packageName={PACKAGE_NAME}
+        url={REMOTE_URL}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 5, name: PACKAGE_NAME }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("undefined")).toBeInTheDocument();
+  });
+});
+
+describe("installHostReactGlobals", () => {
+  it("installs the Signal K Admin React globals and restores prior state on cleanup", () => {
+    const target: Record<string, unknown> = { __SK_REACT__: "prior" };
+    const cleanup = installHostReactGlobals(target);
+
+    expect(target.__SK_REACT__).toBe(React);
+    expect(target.__SK_REACT_DOM__).toBe(ReactDOM);
+    expect(target.__SK_REACT_DOM_CLIENT__).toBeDefined();
+    expect(target.__SK_REACT_JSX_RUNTIME__).toBeDefined();
+    expect(Reflect.get(target, HOST_HARNESS_MARKER)).toBe(true);
+
+    cleanup();
+
+    expect(target.__SK_REACT__).toBe("prior");
+    expect("__SK_REACT_DOM__" in target).toBe(false);
+    expect(HOST_HARNESS_MARKER in target).toBe(false);
   });
 });

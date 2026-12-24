@@ -7,7 +7,10 @@ import { COMPONENT_STYLES } from "../../src/styles/components.js";
 import { CONTROL_STYLES } from "../../src/styles/controls.js";
 import { FORM_STYLES } from "../../src/styles/forms.js";
 import { FOUNDATION_STYLES } from "../../src/styles/foundation.js";
-import { TRACK_THICKNESS_COARSE } from "../../src/styles/fragments.js";
+import {
+  INVALID_FIELD_SELECTOR,
+  TRACK_THICKNESS_COARSE,
+} from "../../src/styles/fragments.js";
 import { STYLE_MODULES } from "../../src/styles/modules.js";
 import { PROGRESS_STYLES } from "../../src/styles/progress.js";
 import { RADIO_STYLES } from "../../src/styles/radio.js";
@@ -162,20 +165,18 @@ describe("control and form stylesheets", () => {
     }
   });
 
-  it("guards every direction selector behind a check the engine can answer", () => {
-    // Chromium and Edge 118 and 119 match no :dir() selector. Each such rule
-    // sits under @supports, where its comment states what the floor loses;
-    // the Night resize grip states its loss in the foundation sheet instead.
+  it("uses native :dir(rtl) selectors directly without legacy @supports wrappers", () => {
+    // Every engine at the supported floor (Chromium/Edge 124+, Firefox 146+,
+    // Safari 17.5+) supports :dir(rtl) natively.
     const directional = everyRule.filter(({ selector }) =>
       selector.includes(":dir("),
     );
     expect(directional.length).toBeGreaterThan(0);
     for (const { atRules, selector } of directional) {
-      if (selector.includes("::-webkit-resizer")) continue;
       expect(
         atRules.some((rule) => rule === "@supports selector(:dir(rtl))"),
-        `unguarded direction rule: ${selector}`,
-      ).toBe(true);
+        `unnecessary @supports wrapper on direction rule: ${selector}`,
+      ).toBe(false);
     }
   });
 
@@ -232,7 +233,21 @@ describe("control and form stylesheets", () => {
     );
     expect(invalidRules.length).toBe(4);
     for (const list of invalidRules) {
-      for (const selector of list.split(",")) {
+      // Split only on top-level selector-list commas (not commas nested inside :is(...)).
+      const selectors: string[] = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < list.length; i += 1) {
+        const ch = list[i];
+        if (ch === "(") depth += 1;
+        else if (ch === ")") depth -= 1;
+        else if (ch === "," && depth === 0) {
+          selectors.push(list.slice(start, i));
+          start = i + 1;
+        }
+      }
+      selectors.push(list.slice(start));
+      for (const selector of selectors) {
         expect(selector.trim()).toMatch(
           /:not\(:focus-visible\)|:not\(\[data-focus-visible\]\)/,
         );
@@ -240,11 +255,11 @@ describe("control and form stylesheets", () => {
     }
   });
 
-  it("marks an invalid control with a shape as well as a color", () => {
+  it("marks an invalid control with a shape as well as a color, including native :user-invalid", () => {
     // Night caps every foreground's red, so the danger border alone cannot
     // separate a refused field from an ordinary one.
-    expect(controls).toMatch(
-      /\.snui-input\[aria-invalid="true"\]:not\(:focus-visible\) \{\s*outline: 1px dashed var\(--snui-color-danger\);/,
+    expect(normalizedCss(controls)).toContain(
+      `.snui-input${INVALID_FIELD_SELECTOR}:not(:focus-visible) { outline: 1px dashed var(--snui-color-danger);`,
     );
     expect(controls).toMatch(
       /\.snui-button--danger \{[^}]*border-style: dashed;/,
@@ -261,10 +276,10 @@ describe("control and form stylesheets", () => {
     );
     expect(shaped.sort()).toEqual(
       [
-        '.snui-checkbox__input[aria-invalid="true"]:not(:focus-visible)',
-        '.snui-input[aria-invalid="true"]:not(:focus-visible)',
+        `.snui-checkbox__input${INVALID_FIELD_SELECTOR}:not(:focus-visible)`,
+        `.snui-input${INVALID_FIELD_SELECTOR}:not(:focus-visible)`,
         ".snui-radio__button[data-invalid]:not([data-focus-visible]) .snui-radio__control",
-        '.snui-range[aria-invalid="true"]:not(:focus-visible)',
+        `.snui-range${INVALID_FIELD_SELECTOR}:not(:focus-visible)`,
         ".snui-switch__button[data-invalid]:not([data-focus-visible]) .snui-switch__track",
       ].sort(),
     );

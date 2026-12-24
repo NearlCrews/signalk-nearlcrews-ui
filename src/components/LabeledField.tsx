@@ -13,9 +13,12 @@ import { classNames } from "../utils/class-names.js";
 import { isDevelopment } from "../utils/environment.js";
 import { packageError } from "../utils/errors.js";
 import { fieldDescribedBy, resolveFieldRegions } from "../utils/field-error.js";
-import { forwardsFieldControlProps } from "../utils/field-forwarding.js";
+import {
+  FieldLabelTextProvider,
+  forwardsFieldControlProps,
+} from "../utils/field-forwarding.js";
 import { definedProps } from "../utils/props.js";
-import { requireContent } from "../utils/react-node.js";
+import { reactNodeText, requireContent } from "../utils/react-node.js";
 import { type Density, resolveDensity } from "../utils/variants.js";
 import { warnOnce } from "../utils/warn-once.js";
 import { FieldError } from "./FieldError.js";
@@ -278,7 +281,11 @@ export function LabeledField({
           {description}
         </div>
       ) : null}
-      <div className="snui-field__control">{control}</div>
+      <div className="snui-field__control">
+        <FieldLabelTextProvider value={reactNodeText(label)}>
+          {control}
+        </FieldLabelTextProvider>
+      </div>
       <FieldError
         className="snui-field__error"
         error={error}

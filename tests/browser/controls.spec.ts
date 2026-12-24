@@ -98,3 +98,26 @@ test("keeps text controls at the panel type size on a fine pointer", async ({
     0,
   );
 });
+
+test("treats unparsable number input as invalid rather than empty", async ({
+  page,
+}, testInfo) => {
+  skipOutsideChromium(testInfo);
+  await page.goto("/showcase.html");
+
+  const numberInput = page.getByRole("spinbutton", {
+    name: "Depth alarm",
+  });
+  await numberInput.click();
+  await numberInput.fill("");
+  await page.keyboard.type("--");
+  await numberInput.blur();
+  await expect(numberInput).toHaveAttribute("aria-invalid", "true");
+
+  // Typing a valid number clears the invalid state.
+  await numberInput.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("15");
+  await numberInput.blur();
+  await expect(numberInput).not.toHaveAttribute("aria-invalid", "true");
+});

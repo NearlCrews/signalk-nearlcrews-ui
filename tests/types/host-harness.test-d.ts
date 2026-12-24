@@ -7,9 +7,11 @@ import {
   type HOST_HARNESS_MARKER,
   type HostConfigurationPanelProps,
   HostPanelFrame,
+  type HostPanelFrameChrome,
   type HostPanelFrameProps,
   type HostShareScope,
   type HostShareScopeEntry,
+  installHostReactGlobals,
   loadPanelRemote,
   type PanelRemoteContainer,
   type PanelRemoteType,
@@ -55,6 +57,10 @@ describe("host harness types", () => {
     expectTypeOf<
       typeof HOST_HARNESS_MARKER
     >().toEqualTypeOf<"data-snui-host-harness">();
+    expectTypeOf<HostPanelFrameChrome>().toEqualTypeOf<
+      "card-body" | "admin-card"
+    >();
+    expectTypeOf(installHostReactGlobals).returns.toEqualTypeOf<() => void>();
     // @ts-expect-error the frame needs the package name the Admin keys the container by
     const missing: HostPanelFrameProps = { url: "/p/remoteEntry.js" };
     expectTypeOf(missing).not.toBeNever();

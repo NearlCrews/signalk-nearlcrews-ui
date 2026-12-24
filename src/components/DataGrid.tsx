@@ -29,7 +29,7 @@ import {
   Table,
   TableBody,
   TableHeader,
-} from "react-aria-components";
+} from "react-aria-components/Table";
 import { TableLayout, Virtualizer } from "react-aria-components/Virtualizer";
 import { useNodeRef } from "../hooks/use-node-ref.js";
 import {
@@ -41,7 +41,7 @@ import {
   DATA_GRID_ROW_HEIGHTS_COARSE,
   DATA_GRID_ROW_HEIGHTS_FINE,
 } from "../styles/tokens.js";
-import { useModuleStyles } from "../styles/use-module-styles.js";
+import { useOptionalModuleStyles } from "../styles/use-module-styles.js";
 import { joinIdReferences, requireAccessibleName } from "../utils/aria.js";
 import { classNames } from "../utils/class-names.js";
 import { describeReceived, packageError } from "../utils/errors.js";
@@ -62,7 +62,7 @@ export type {
   Selection,
   SortDescriptor,
   SortDirection,
-} from "react-aria-components";
+} from "react-aria-components/Table";
 export { Cell, Row };
 
 /** Alias of React Aria's selection vocabulary, under the package name. */
@@ -705,7 +705,8 @@ interface StaticHeaderMemo<TColumn> {
  * memo keyed on the children would miss on every render of the parent, which
  * writes the same Column elements afresh, and resolve the header, clone its
  * columns, and serialize its signature each time. The kept value is state
- * rather than a ref, so it follows a render React discards.
+ * rather than a ref so it satisfies React Compiler's ref-purity rule and
+ * follows a render React discards.
  */
 function useStaticHeader<TColumn>(
   children: ReactNode,
@@ -715,7 +716,10 @@ function useStaticHeader<TColumn>(
     header: resolveStaticHeader(children),
   }));
   if (sameHeaderNodes(memo.children, children)) return memo.header;
-  const next = { children, header: resolveStaticHeader<TColumn>(children) };
+  const next: StaticHeaderMemo<TColumn> = {
+    children,
+    header: resolveStaticHeader<TColumn>(children),
+  };
   setMemo(next);
   return next.header;
 }
@@ -758,8 +762,9 @@ function resolveDynamicHeader<TColumn>(
 }
 
 /**
- * A virtualized, sortable, selectable grid over React Aria's Table. Requires
- * a PanelRoot ancestor, which supplies the scoped styles the grid installs.
+ * A virtualized, sortable, selectable grid over React Aria's Table. Installs
+ * its scoped stylesheet into the enclosing `PanelRoot` when present, and also
+ * renders standalone outside a `PanelRoot`.
  */
 export function DataGrid<TRow, TColumn = unknown>({
   "aria-label": ariaLabel,
@@ -792,7 +797,7 @@ export function DataGrid<TRow, TColumn = unknown>({
     requireAccessibleName("DataGrid", ariaLabel, ariaLabelledBy, ["caption"]);
   }
 
-  useModuleStyles(TABLE_STYLES, "DataGrid");
+  useOptionalModuleStyles(TABLE_STYLES);
   // Only an absent title reaches the bundle: a blank one the caller wrote is
   // a mistake, and EmptyState reports it rather than painting a heading with
   // no words. A blank bundle entry reads as absent, the way every bundled

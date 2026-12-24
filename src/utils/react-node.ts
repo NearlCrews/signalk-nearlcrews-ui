@@ -149,3 +149,24 @@ export function plainReactNodeText(node: ReactNode): string | undefined {
   }
   return text.trim() === "" ? undefined : text;
 }
+
+/**
+ * Recursively flattens `children`, unwrapping nested `Fragment` elements and
+ * dropping `null`, `undefined`, and boolean placeholders.
+ *
+ * @internal
+ */
+export function flattenChildren(children: ReactNode): ReactNode[] {
+  const flattened: ReactNode[] = [];
+  for (const child of Children.toArray(children)) {
+    if (
+      isValidElement<{ readonly children?: ReactNode }>(child) &&
+      child.type === Fragment
+    ) {
+      flattened.push(...flattenChildren(child.props.children));
+    } else {
+      flattened.push(child);
+    }
+  }
+  return flattened;
+}

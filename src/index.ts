@@ -155,6 +155,8 @@ export {
   type TextSize,
   type TextTone,
   type TextWrap,
+  UnitText,
+  type UnitTextProps,
 } from "./components/Text.js";
 export {
   ThemeToggle,

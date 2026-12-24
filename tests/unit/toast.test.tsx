@@ -916,6 +916,32 @@ describe("ToastRegion", () => {
     expect(screen.getByText("Shared notice")).toBeInTheDocument();
   });
 
+  it("escapes toast keys containing quotes and brackets when querying cards", () => {
+    const snapshot = [
+      {
+        content: {
+          title: "Escaped key toast",
+          tone: "warning" as const,
+        },
+        key: 'alert"1]\\',
+      },
+    ];
+    const customQueue = {
+      clear: () => undefined,
+      dismiss: () => undefined,
+      enqueue: () => 'alert"1]\\',
+      getSnapshot: () => snapshot,
+      subscribe: () => () => undefined,
+    };
+    renderToastRegion(customQueue);
+
+    expect(screen.getByText("Escaped key toast")).toBeInTheDocument();
+    advanceTimers(LIVE_REGION_BLANK_MS);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Warning. Escaped key toast.",
+    );
+  });
+
   it("rejects rendering outside a PanelRoot", () => {
     const queue = createToastQueue();
     expect(() => render(<ToastRegion queue={queue} />)).toThrow(

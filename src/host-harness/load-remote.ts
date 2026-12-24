@@ -46,6 +46,8 @@ const SCRIPT_LOAD_TIMEOUT_MS = 10_000;
  * otherwise wait out the whole timeout for an event that already happened.
  */
 const SETTLED_SCRIPTS = new WeakSet<Element>();
+/** In-flight classic script loads keyed by URL, matching Admin's `loadScriptOnce`. */
+const PENDING_SCRIPTS = new Map<string, Promise<void>>();
 
 /**
  * The global the Admin reads a classic container from: the package name with
@@ -76,7 +78,10 @@ export function remoteUnavailableMessage(packageName: string): string {
  * still waited on, because nothing on the element says whether it has run.
  */
 function loadClassicScript(url: string): Promise<void> {
-  return new Promise((resolve) => {
+  const existingPromise = PENDING_SCRIPTS.get(url);
+  if (existingPromise !== undefined) return existingPromise;
+
+  const promise = new Promise<void>((resolve) => {
     let script = [...document.querySelectorAll("script[src]")].find(
       (candidate) => candidate.getAttribute("src") === url,
     );
@@ -91,15 +96,18 @@ function loadClassicScript(url: string): Promise<void> {
       document.head.append(script);
     }
     const watched = script;
-    const timer = window.setTimeout(resolve, SCRIPT_LOAD_TIMEOUT_MS);
     const done = (): void => {
       SETTLED_SCRIPTS.add(watched);
+      PENDING_SCRIPTS.delete(url);
       window.clearTimeout(timer);
       resolve();
     };
+    const timer = window.setTimeout(done, SCRIPT_LOAD_TIMEOUT_MS);
     script.addEventListener("load", done, { once: true });
     script.addEventListener("error", done, { once: true });
   });
+  PENDING_SCRIPTS.set(url, promise);
+  return promise;
 }
 
 /** Whether a module namespace carries the container the Admin reads off it. */

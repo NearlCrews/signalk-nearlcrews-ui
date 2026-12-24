@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 
+import { installHostReactGlobals } from "./host-globals.js";
 import {
   loadPanelRemote,
   type PanelRemoteContainer,
@@ -13,7 +14,15 @@ import {
 import { HOST_HARNESS_MARKER } from "./marker.js";
 import { createHostShareScope, type HostShareScope } from "./share-scope.js";
 
+export type HostPanelFrameChrome = "card-body" | "admin-card";
+
 export interface HostPanelFrameProps {
+  /**
+   * Host markup around the panel. `"card-body"` (default) renders the inner
+   * card body div. `"admin-card"` adds Signal K Admin's outer plugin card and
+   * `h5` header naming `packageName`.
+   */
+  readonly chrome?: HostPanelFrameChrome | undefined;
   /**
    * The configuration the host holds when the panel opens. Leave it unset for
    * a plugin nobody has configured, which the host passes as undefined; pass
@@ -40,6 +49,7 @@ export interface HostPanelFrameProps {
 const PLUGIN_CONFIG_PANEL = "./PluginConfigurationPanel";
 
 let pageShareScope: HostShareScope | undefined;
+let hostGlobalsInstalled = false;
 /**
  * Each container's initialization, so frames that open together share one
  * rather than racing to initialize the same container twice.
@@ -51,7 +61,7 @@ const containerInitializations = new WeakMap<
 
 /** The Admin's fallback for a module it could not load. */
 function errorModule(message: string): PanelRemoteModule {
-  // biome-ignore lint/correctness/noComponentHookFactories: the Admin builds its fallback module this way, once per failed load.
+  // biome-ignore lint/correctness/noComponentHookFactories: React.lazy resolves this module once per failed load
   function ErrorLoadingComponent(): React.ReactNode {
     return (
       <div className="p-4 text-center">
@@ -208,6 +218,7 @@ class PluginErrorBoundary extends React.Component<
  * another remote.
  */
 export function HostPanelFrame({
+  chrome = "card-body",
   configuration: initialConfiguration,
   onSave,
   packageName,
@@ -218,6 +229,10 @@ export function HostPanelFrame({
   const [Panel] = React.useState(() =>
     React.lazy(() => {
       pageShareScope ??= createHostShareScope(React, ReactDOM);
+      if (type === "module" && !hostGlobalsInstalled) {
+        installHostReactGlobals();
+        hostGlobalsInstalled = true;
+      }
       return loadPanelRemoteModule(
         { packageName, type, url },
         shareScope ?? pageShareScope,
@@ -231,7 +246,7 @@ export function HostPanelFrame({
     setConfiguration(next);
   };
 
-  return (
+  const cardBody = (
     <div className="card-body" {...{ [HOST_HARNESS_MARKER]: "" }}>
       <PluginErrorBoundary pluginName={packageName}>
         <React.Suspense fallback="Loading...">
@@ -240,4 +255,17 @@ export function HostPanelFrame({
       </PluginErrorBoundary>
     </div>
   );
+
+  if (chrome === "admin-card") {
+    return (
+      <div className="card plugin-config-card">
+        <div className="card-header" id="plugin-config-header">
+          <h5 className="mb-0">{packageName}</h5>
+        </div>
+        {cardBody}
+      </div>
+    );
+  }
+
+  return cardBody;
 }

@@ -6,14 +6,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Fixed
+## [0.15.0] - 2026-12-23
 
-- `snui-check-consumer` and the federation build check read a remote whose string literals the minifier wrote with backticks, as the one webpack 5.114 runs does. A consumer that moved to webpack 5.114 failed the check with "The built remote consumes host shares (none)", and its version stamps went unread.
+The `signalk-nearlcrews-ui/host-harness` size budget rises from 2048 to 3072 gzip bytes (measured 2163 bytes) for the added ESM host-global React shim installer, `HostPanelFrame.chrome`, and concurrent classic-script deduplication. The `fixtures/size/consumer-panel.ts` size budget rises from 35840 to 37888 gzip bytes (measured 36007 bytes) for native `:user-invalid` field styling, `NumberField` `validity.badInput` handling, blocked `Button` pointer-latch protection, `LabeledField` label context, and recursive fragment flattening.
+
+### Added
+
+- `UnitText` and `UnitTextProps` from the package root, rendering a reading and a `UnitContent` (or standalone `NamedUnit`) with the same symbol-hiding and spoken-name accessibility contract used by `Metric` and `NumberField`.
+- Dual ESM (`dist/federation.js` and `dist/federation.d.ts`) and CommonJS (`dist/federation.cjs` and `dist/federation.d.cts`) outputs for `signalk-nearlcrews-ui/federation`, adding `SIGNALK_HOST_GLOBALS` (mapping `react`, `react-dom`, `react-dom/client`, and `react/jsx-runtime` to Signal K Admin's `window.__SK_*` globals) and `FederationEntry`.
+- `installHostReactGlobals` (`HostReactGlobals`) and `HostPanelFrame.chrome` (`"card-body"` or `"admin-card"`, typed `HostPanelChrome`) in `signalk-nearlcrews-ui/host-harness`, with automatic host React global installation when `HostPanelFrame` loads a `type="module"` remote.
+- Signal K plugin compliance checks in `snui-check-consumer`: valid SemVer version, forbidden `preinstall`/`install`/`postinstall`/`prepare` lifecycle scripts, bundled App Store plugin packages in runtime dependencies, legacy `baconjs < 3` and `react < 19` constraints, and `engines.node` plus `signalk` metadata and asset existence for App Store packages.
+- Support for Vite and other ESM host-global remotes (`"type": "module"` without a Webpack container runtime) in `snui-check-consumer` (including `--runtime`), recursive scanning of nested subdirectories under `public/`, and defaulting `--expose` to `./PluginConfigurationPanel` when `--runtime` is passed.
 
 ### Changed
 
-- The package builds and checks its federation fixtures with webpack 5.114.2, and the development toolchain moved to its current releases, including Biome 2.6, Vitest 5.1, and Vite 8.4. The full dependency audit reports zero advisories.
-- The weekly host contract, workflow tool, and external link checks start from one scheduled workflow, so GitHub no longer switches off the pull request link check after a quiet spell.
+- Updated the compilation and bundle target from ES2022 to ES2023 (matching Signal K Server `master`) and raised the documented browser floor to Chromium and Edge 124 or newer, Firefox 146 or newer, and Safari 17.5 or newer.
+- Removed legacy `@supports selector(:dir(rtl))` wrappers and the `inset-inline-start` layout-animating fallback in `Switch`, `CollapsibleSection`, `Select`, `RangeInput`, and `Progress`; `Switch` thumb travel now always animates on the compositor with `transform` and native `:dir(rtl)`.
+- Added native `:user-invalid` support alongside `[aria-invalid="true"]` on inputs, checkboxes, and range sliders (unless `aria-invalid="false"` explicitly clears it), and converted vertical tab border radii and `ActionBar` toolbar border widths to logical CSS properties.
+- Updated `useUnsavedChangesGuard` to cancel `beforeunload` with standard `event.preventDefault()` alone, removing the deprecated `event.returnValue = true` assignment.
+- Upgraded `react-aria` to `^3.54.0` and `react-aria-components` to `^1.23.0` (migrating component imports to `react-aria-components/*` subpath exports), switched internal context readers to React 19 `use()`, updated all development dependencies and GitHub Actions workflow pins, replaced `ts-loader` with `esbuild-loader` in the federation fixtures, and unified weekly host-contract, tool-pin, and external link checks under `.github/workflows/weekly.yml`.
+- Updated `DataGrid` to install its style module via `useOptionalModuleStyles` so it renders standalone outside `PanelRoot` without throwing.
+- Updated `ActionBar` `sticky="viewport-bottom"` to write its four fixed-docking CSS custom properties directly to the anchor element during measurement, keeping React state solely for `docked` so scroll and resize frames do not re-render React while docked state is unchanged.
+- Refreshed the Signal K host contract baseline (`@signalk/server-admin-ui-dependencies@2.34.1`) and host loader baseline (`v2.38.2`), adding an eighth watched loader fact for `packages/server-admin-ui/src/bootstrap.tsx` (`window.__SK_REACT__ =`).
+
+### Fixed
+
+- `useNumberDraft` and `NumberField` now inspect `event.currentTarget.validity.badInput` on `<input type="number">` so unparsable input (such as `"--"` or `"1..2"`) is treated as `notANumber` (never committed as `undefined` under `allowEmpty`), commits `fallback` and clears the native buffer on blur in clamp mode, and clears stale native `badInput` text on `resetKey` and `useResetDrafts` resets.
+- `Popover` now clears `DialogTrigger`'s inherited `aria-labelledby` through `PopoverContext` instead of emitting an empty `aria-labelledby=""` DOM attribute when `aria-label` is supplied.
+- `Button` now withholds `onPointerDown`, `onMouseDown`, and `onTouchStart` while blocked (without calling `preventDefault()`, preserving click-to-focus on `ariaDisabled` buttons), and `Popover` passes `isDisabled` to `Pressable` for blocked triggers, preventing React Aria's `usePress` from latching `isPressed` and swallowing the first click after a blocked trigger unblocks.
+- `LabeledField` publishes its spoken label text via internal context so `SecretInput` reads its reveal-button label synchronously and narrows its DOM-fallback `useLayoutEffect` dependencies instead of re-running on every render.
+- `Accordion` and list-mode `Stack`, `Cluster`, and `MetricGrid` recursively flatten nested `Fragment` children, and list-mode layouts no longer double-wrap explicit `<li>` children.
+- `ToastRegion` escapes `item.key` via `CSS.escape` (with fallback) before querying its rendered toast card.
+- `Banner` omits the hidden separator period when the visible `title` already ends with terminal punctuation (`.`, `?`, `!`, or `…`).
+- `loadPanelRemote` clears listeners cleanly when classic script loading times out and deduplicates concurrent script loads for the same URL.
+- `snui-check-consumer` now matches single-quoted, double-quoted, and backtick-quoted federation output (such as Webpack 5.114+ ESM builds), parses multi-declarator `export const/let/var` statements, skips pure CSS Nesting wrapper rules without declarations, ignores CSS module reads inside non-`className` JSX props, and handles apostrophes inside JSX attribute expressions.
 
 ## [0.14.2] - 2026-10-18
 
@@ -805,7 +831,8 @@ This version was tagged but not published to npm. Install 0.4.1 instead.
 - Biome formatting and linting, type-aware ESLint, Knip dead-code checks, package audits, type validation, and bundle limits.
 - GitHub repository policy, protected npm publication workflow, security configuration, and migration guidance.
 
-[Unreleased]: https://github.com/NearlCrews/signalk-nearlcrews-ui/compare/v0.14.2...HEAD
+[Unreleased]: https://github.com/NearlCrews/signalk-nearlcrews-ui/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/NearlCrews/signalk-nearlcrews-ui/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/NearlCrews/signalk-nearlcrews-ui/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/NearlCrews/signalk-nearlcrews-ui/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/NearlCrews/signalk-nearlcrews-ui/compare/v0.13.0...v0.14.0

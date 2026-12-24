@@ -1145,4 +1145,9 @@ describe("data grid style module", () => {
     expect(floors).toHaveLength(2);
     expect(TABLE_STYLES.styles).not.toMatch(/min-width: 6rem;/);
   });
+
+  it("renders standalone without throwing when no PanelRoot ancestor is present", () => {
+    render(boatGrid());
+    expect(screen.getByRole("grid")).toBeInTheDocument();
+  });
 });

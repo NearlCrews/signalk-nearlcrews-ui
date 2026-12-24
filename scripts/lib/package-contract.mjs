@@ -147,6 +147,56 @@ export function findRelativeLinks(readme) {
     .map(({ destination }) => destination);
 }
 
+function validateConditionBlock(subpath, declaration) {
+  const conditions = Object.keys(declaration);
+  const nestedDual =
+    typeof declaration.import === "object" &&
+    declaration.import !== null &&
+    typeof declaration.require === "object" &&
+    declaration.require !== null;
+  if (nestedDual) {
+    if (conditions.at(-1) !== "default") {
+      throw new Error(
+        `package.json export ${subpath} must list "default" last.`,
+      );
+    }
+    for (const branch of ["import", "require"]) {
+      const branchConditions = Object.keys(declaration[branch]);
+      if (branchConditions[0] !== "types") {
+        throw new Error(
+          `package.json export ${subpath}.${branch} must list "types" first.`,
+        );
+      }
+      if (branchConditions.at(-1) !== "default") {
+        throw new Error(
+          `package.json export ${subpath}.${branch} must list "default" last.`,
+        );
+      }
+    }
+    if (
+      declaration.default !== declaration.require.default &&
+      declaration.default !== declaration.import.default
+    ) {
+      throw new Error(
+        `package.json export ${subpath} must carry a "default" condition equal to its "import" or "require" target.`,
+      );
+    }
+    return;
+  }
+  if (conditions[0] !== "types") {
+    throw new Error(`package.json export ${subpath} must list "types" first.`);
+  }
+  if (conditions.at(-1) !== "default") {
+    throw new Error(`package.json export ${subpath} must list "default" last.`);
+  }
+  const target = declaration.import ?? declaration.require;
+  if (typeof target !== "string" || declaration.default !== target) {
+    throw new Error(
+      `package.json export ${subpath} must carry a "default" condition equal to its "import" or "require" target so CommonJS consumers can require it.`,
+    );
+  }
+}
+
 function validateExportsMap(exportsMap) {
   if (exportsMap === null || typeof exportsMap !== "object") {
     throw new Error("package.json exports must be an object.");
@@ -163,23 +213,7 @@ function validateExportsMap(exportsMap) {
         `package.json export ${subpath} must be a string or a conditions object.`,
       );
     }
-    const conditions = Object.keys(declaration);
-    if (conditions[0] !== "types") {
-      throw new Error(
-        `package.json export ${subpath} must list "types" first.`,
-      );
-    }
-    if (conditions.at(-1) !== "default") {
-      throw new Error(
-        `package.json export ${subpath} must list "default" last.`,
-      );
-    }
-    const target = declaration.import ?? declaration.require;
-    if (typeof target !== "string" || declaration.default !== target) {
-      throw new Error(
-        `package.json export ${subpath} must carry a "default" condition equal to its "import" or "require" target so CommonJS consumers can require it.`,
-      );
-    }
+    validateConditionBlock(subpath, declaration);
   }
 }
 
@@ -555,10 +589,14 @@ export function validatePackageMetadata({
   if (releaseApproved) validateApprovedRelease(packageJson, changelog);
 }
 
+function collectExportTargets(value) {
+  if (typeof value === "string") return [value];
+  if (value === null || typeof value !== "object") return [];
+  return Object.values(value).flatMap(collectExportTargets);
+}
+
 export function validatePackedFiles(files, exportsMap, bin = {}) {
-  const exportedFiles = Object.values(exportsMap).flatMap((target) =>
-    typeof target === "string" ? [target] : Object.values(target),
-  );
+  const exportedFiles = Object.values(exportsMap).flatMap(collectExportTargets);
   const requiredFiles = [
     ...new Set([
       ...exportedFiles.map((target) => target.replace(/^\.\//, "")),

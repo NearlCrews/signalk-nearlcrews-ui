@@ -55,13 +55,16 @@ const REGEX_KEYWORDS = new Set([
 ]);
 
 /** Characters after which a `/` opens a regular expression rather than dividing. */
-const REGEX_AFTER = new Set("(,=:[!&|?{;+-*%~^>");
+const REGEX_AFTER = new Set("(,=:[!&|?{;+-*%~^");
 
 /** Whether a `/` at `index` of `source` opens a regular expression literal. */
 function opensRegex(source, index) {
   let before = index - 1;
   while (before >= 0 && /\s/.test(source[before])) before -= 1;
   if (before < 0) return true;
+  // `=>` opens an arrow body (where `/re/` is a regex), whereas a JSX tag
+  // close `>` (such as `<> /api`) is followed by JSX text, not a regex.
+  if (source[before] === ">") return source[before - 1] === "=";
   if (REGEX_AFTER.has(source[before])) return true;
   let word = before;
   while (word >= 0 && /[\w$]/.test(source[word])) word -= 1;
@@ -350,13 +353,81 @@ export function cssModuleImportsOf(source, file) {
 }
 
 /**
+ * Whether `index` lies inside a `className={...}` or `{...spread}` attribute
+ * of the opening tag whose attributes start at `from`. Classes read inside
+ * other props (such as `actions={renderAction(styles.btn)}` or `label={...}`)
+ * do not land on the enclosing package component's own root element.
+ */
+function targetsTagClassName(source, from, index) {
+  let depth = 0;
+  let quote;
+  let currentAttrStart = -1;
+  let braceStart = -1;
+  for (let position = from; position < index; position += 1) {
+    const character = source[position];
+    if (quote !== undefined) {
+      if (character === "\\" && depth > 0) position += 1;
+      else if (character === quote) quote = undefined;
+      continue;
+    }
+    if (character === '"' || character === "'" || character === "`") {
+      // Inside an attribute expression (`depth > 0`), an apostrophe directly
+      // following a word character is JSX prose (such as `Don't`), not a JS
+      // string literal.
+      if (
+        !(
+          character === "'" &&
+          depth > 0 &&
+          /\w/.test(source[position - 1] ?? "")
+        )
+      ) {
+        quote = character;
+      }
+    } else if (character === "{") {
+      if (depth === 0) braceStart = position;
+      depth += 1;
+    } else if (character === "}") {
+      depth -= 1;
+      if (depth < 0) return false;
+      if (depth === 0) {
+        currentAttrStart = -1;
+        braceStart = -1;
+      }
+    } else if (character === ">" && depth === 0) {
+      return false;
+    } else if (depth === 0) {
+      if (/\s/.test(character)) {
+        if (
+          currentAttrStart !== -1 &&
+          !/=\s*$/.test(source.slice(currentAttrStart, position))
+        ) {
+          currentAttrStart = -1;
+        }
+      } else if (currentAttrStart === -1) {
+        currentAttrStart = position;
+      }
+    }
+  }
+  if (depth <= 0 || braceStart === -1) return false;
+  // Spread attribute `{...props}`: anything inside may supply className.
+  if (/^\{\s*\.\.\./.test(source.slice(braceStart, index))) return true;
+  // Named attribute `name={...}`: check the attribute name immediately before `=`.
+  const prefix = source.slice(
+    currentAttrStart === -1 ? from : currentAttrStart,
+    braceStart,
+  );
+  const attrName = /([\w$-]+)\s*=\s*$/.exec(prefix)?.[1];
+  return attrName === undefined || attrName === "className";
+}
+
+/**
  * The JSX tag whose attributes hold `index`, or undefined when the position is
  * in no opening tag. Walks back through each `<Name` before the position and
  * forward from it: the position is inside that tag's attributes when it sits
- * inside an attribute expression and no `>` closed the tag first. Explicit
- * type arguments after the name, as in `<SegmentedControl<Density>`, are
- * skipped. The walk does not know comments; the caller hands it text whose
- * comments are blanked when it has one.
+ * inside a `className` or spread attribute expression and no `>` closed the
+ * tag first. Explicit type arguments after the name, as in
+ * `<SegmentedControl<Density>`, are skipped. The walk does not know comments;
+ * the caller hands it text whose comments are blanked when it has one.
  */
 export function owningTagAt(source, index) {
   let candidate = source.lastIndexOf("<", index);
@@ -369,7 +440,11 @@ export function owningTagAt(source, index) {
         source,
         candidate + 1 + name.length,
       );
-      if (insideOpeningTag(source, attributes, index)) return name;
+      if (insideOpeningTag(source, attributes, index)) {
+        return targetsTagClassName(source, attributes, index)
+          ? name
+          : undefined;
+      }
     }
     candidate = candidate === 0 ? -1 : source.lastIndexOf("<", candidate - 1);
   }
@@ -412,7 +487,15 @@ function insideOpeningTag(source, from, index) {
       continue;
     }
     if (character === '"' || character === "'" || character === "`") {
-      quote = character;
+      if (
+        !(
+          character === "'" &&
+          depth > 0 &&
+          /\w/.test(source[position - 1] ?? "")
+        )
+      ) {
+        quote = character;
+      }
     } else if (character === "{") {
       depth += 1;
     } else if (character === "}") {
@@ -526,12 +609,16 @@ export function findClassesOnPackageComponents(file, source) {
 /**
  * The single class selectors a CSS module declares, by class name. Nested
  * rules are skipped: a rule inside another style rule is a descendant or
- * compound selector, whose specificity already exceeds one class.
+ * compound selector, whose specificity already exceeds one class. A parent
+ * rule using CSS Nesting that holds only nested rules and zero declarations
+ * of its own applies no properties to the parent class and is skipped too.
  */
 export function singleClassSelectorsOf(source) {
   const classes = new Set();
-  for (const { nested, selectors } of readCss(source).rules) {
-    if (nested) continue;
+  for (const { hasDeclarations, hasNestedRules, nested, selectors } of readCss(
+    source,
+  ).rules) {
+    if (nested || (hasNestedRules && !hasDeclarations)) continue;
     for (const selector of selectors) {
       const name = singleClassOf(selector);
       if (name !== undefined) classes.add(name);

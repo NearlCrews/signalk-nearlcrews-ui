@@ -23,6 +23,7 @@ import { latestReleaseTag } from "./github-releases.mjs";
 
 export const SIGNALK_REPOSITORY = "SignalK/signalk-server";
 
+const BOOTSTRAP = "packages/server-admin-ui/src/bootstrap.tsx";
 const DYNAMIC_UTILITIES =
   "packages/server-admin-ui/src/views/Webapps/dynamicutilities.ts";
 const EMBEDDED_FORM =
@@ -84,6 +85,13 @@ export const LOADER_FACTS = Object.freeze([
       "the panel receives configuration seeded from plugin.data.configuration and a save that replaces it (the host states --runtime renders and HostPanelFrame)",
     file: EMBEDDED_FORM,
     name: "EmbeddedPluginConfigurationForm",
+  },
+  {
+    anchor: "window.__SK_REACT__ =",
+    facts:
+      "the Admin bootstrap publishes window.__SK_REACT__, window.__SK_REACT_DOM__, window.__SK_REACT_DOM_CLIENT__, and window.__SK_REACT_JSX_RUNTIME__ before mounting (SIGNALK_HOST_GLOBALS, HostPanelFrame, and snui-check-consumer's ESM global path)",
+    file: BOOTSTRAP,
+    name: "ESM host React globals",
   },
 ]);
 

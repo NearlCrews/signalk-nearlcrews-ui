@@ -411,8 +411,9 @@ describe("ActionBar viewport docking", () => {
     resizeViewport(visualViewport, 400);
 
     await waitFor(() => expect(anchor).toHaveClass(DOCKED_ANCHOR));
+    // Target bottom (390) minus bar top (340) plus bar paddingBlockStart (12px = 0.75rem).
     await waitFor(() =>
-      expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 50 }),
+      expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 62 }),
     );
   });
 
@@ -669,7 +670,7 @@ describe("ActionBar viewport docking", () => {
     // The reader was looking at it, so it is brought back above the bar.
     resizeViewport(visualViewport, 300);
     await waitFor(() =>
-      expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 150 }),
+      expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 162 }),
     );
   });
 
@@ -702,7 +703,7 @@ describe("ActionBar viewport docking", () => {
 
     await waitFor(() => expect(anchor).toHaveClass(DOCKED_ANCHOR));
     await waitFor(() =>
-      expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 150 }),
+      expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 162 }),
     );
   });
 
@@ -717,9 +718,10 @@ describe("ActionBar viewport docking", () => {
     target.focus();
 
     // The scroller takes the ten pixels it has left, and the rest of the
-    // distance propagates to the window.
+    // distance (including the bar's 12px paddingBlockStart clearance)
+    // propagates to the window.
     expect(nestedScroller.scrollTop).toBe(100);
-    expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 40 });
+    expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 52 });
 
     target.blur();
     scrollBy.mockClear();
@@ -727,7 +729,7 @@ describe("ActionBar viewport docking", () => {
 
     // Saturated now, so the scroller stays put and the window takes it all.
     expect(nestedScroller.scrollTop).toBe(100);
-    expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 50 });
+    expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 62 });
   });
 
   it("keeps focused content inside a nested scroller while clearing the bar", async () => {
@@ -820,7 +822,7 @@ describe("ActionBar viewport docking", () => {
     document.dispatchEvent(new Event("keydown"));
     target.blur();
     target.focus();
-    expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 50 });
+    expect(scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 62 });
   });
 
   it("settles an alternating docking geometry inside one animation frame", () => {

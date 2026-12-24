@@ -4,6 +4,7 @@ import {
   type KeyboardEvent,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type WheelEvent,
@@ -290,7 +291,7 @@ export interface NumberDraft {
    */
   readonly finishEdit: () => void;
   /** Records a keystroke and commits whatever the draft resolves to. */
-  readonly handleChange: (raw: string) => void;
+  readonly handleChange: (raw: string, badInput?: boolean) => void;
   readonly inputProps: NumberDraftInputProps;
   /**
    * Why the draft is invalid, once the field should say so. It is set when an
@@ -331,6 +332,12 @@ export interface UseNumberDraftOptions extends NumberDraftOptions {
 }
 
 interface Draft {
+  /**
+   * Whether the native `<input type="number">` reported `validity.badInput`
+   * (for example `"-"` or `"1..2"`), where the DOM exposes `value === ""`
+   * even though the user has unparsable text in the field.
+   */
+  readonly badInput: boolean;
   /** Committed value the draft was typed against. */
   readonly committed: number | undefined;
   /** The panel's draft reset epoch the draft was typed under. */
@@ -339,6 +346,21 @@ interface Draft {
   readonly resetKey: string | number | undefined;
   /** Whether an edit has finished on this draft while it was invalid. */
   readonly shown: boolean;
+}
+
+function resolveWithBadInput(
+  raw: string,
+  badInput: boolean,
+  rules: NumberDraftOptions,
+): NumberDraftResolution {
+  if (!badInput) return resolveNumberDraft(raw, rules);
+  // A browser with `validity.badInput === true` exposes `value === ""` even
+  // though unparsable characters sit in the input. Never treat that as empty
+  // (which under `allowEmpty` would silently commit `undefined`).
+  if (rules.fallback !== undefined) {
+    return valid(rules.fallback);
+  }
+  return invalid("notANumber");
 }
 
 function formatValue(value: number | undefined): string {
@@ -370,16 +392,32 @@ export function useNumberDraft(
   const { onValidityChange, resetKey, ...rules } = options;
   const { epoch, trackInvalid } = useDraftResetScope();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const inputElementRef = useRef<HTMLInputElement | null>(null);
   const active =
     draft !== null &&
     Object.is(draft.committed, value) &&
     draft.resetKey === resetKey &&
     draft.epoch === epoch;
-  const resolution = active ? resolveNumberDraft(draft.raw, rules) : null;
+  const resolution = active
+    ? resolveWithBadInput(draft.raw, draft.badInput, rules)
+    : null;
   const draftReason =
     resolution?.status === "invalid" ? resolution.reason : undefined;
   const isValid = draftReason === undefined;
   const invalidReason = active && draft.shown ? draftReason : undefined;
+
+  // When a draft drops (via resetKey, useResetDrafts, finishEdit in clamp
+  // mode, or an external value change) while the browser's native number
+  // input still holds unparsable characters (`validity.badInput === true`),
+  // React sees controlled `value=""` unchanged and leaves the stale buffer on
+  // screen. Clear the native element directly when no draft is active.
+  useLayoutEffect(() => {
+    if (active) return;
+    const input = inputElementRef.current;
+    if (input?.validity.badInput) {
+      input.value = formatValue(value);
+    }
+  }, [active, epoch, resetKey, value]);
 
   // Validity is reported on transitions only, through a ref, so a paused and
   // resumed subtree does not repeat the last report.
@@ -415,13 +453,13 @@ export function useNumberDraft(
     reportValidity(isValid);
   }, [isValid]);
 
-  const handleChange = (raw: string): void => {
-    const next = resolveNumberDraft(raw, rules);
+  const handleChange = (raw: string, badInput = false): void => {
+    const next = resolveWithBadInput(raw, badInput, rules);
     const committed = next.status === "valid" ? next.value : value;
     // A reason already on screen follows the draft until it turns valid,
     // rather than vanishing on the next keystroke and returning on blur.
     const shown = active && draft.shown && next.status === "invalid";
-    setDraft({ committed, epoch, raw, resetKey, shown });
+    setDraft({ badInput, committed, epoch, raw, resetKey, shown });
     if (next.status === "valid" && !Object.is(next.value, value)) {
       onValueChange(next.value);
     }
@@ -431,8 +469,17 @@ export function useNumberDraft(
     if (!active) return;
     // A valid draft is replaced by the formatted committed value; an invalid
     // one stays visible and starts showing its reason.
-    if (isValid) setDraft(null);
-    else if (!draft.shown) setDraft({ ...draft, shown: true });
+    if (isValid) {
+      if (draft.badInput) {
+        const input = inputElementRef.current;
+        if (input?.validity.badInput) {
+          input.value = formatValue(value);
+        }
+      }
+      setDraft(null);
+    } else if (!draft.shown) {
+      setDraft({ ...draft, shown: true });
+    }
   };
 
   return {
@@ -446,7 +493,11 @@ export function useNumberDraft(
       min: rules.min,
       onBlur: finishEdit,
       onChange: (event) => {
-        handleChange(event.currentTarget.value);
+        inputElementRef.current = event.currentTarget;
+        handleChange(
+          event.currentTarget.value,
+          event.currentTarget.validity.badInput,
+        );
       },
       onKeyDown: (event) => {
         if (event.key === "Enter") finishEdit();

@@ -870,6 +870,12 @@ interface TextOwnProps {
     readonly wrap?: TextWrap | undefined;
 }
 export type TextProps = PolymorphicProps<TextElement, "span", TextOwnProps>;
+interface UnitTextOwnProps extends Omit<TextOwnProps, "children"> {
+    readonly unit: UnitContent;
+    readonly value?: ReactNode | undefined;
+}
+export type UnitTextProps = PolymorphicProps<TextElement, "span", UnitTextOwnProps, "children">;
+export declare function UnitText(props: UnitTextProps): React.JSX.Element;
 export declare function Text(props: TextProps): React.JSX.Element;
 export type CodeElement = "code" | "pre" | "kbd" | "samp";
 export type CodeBreak = "anywhere" | "segments";
@@ -1027,11 +1033,25 @@ SortDescriptor: type from @react-types/shared
 SortDirection: type from @react-types/shared
 
 === exports of federation.d.cts ===
+FederationEntry: type from federation.d.cts
 FederationShare: type from federation.d.cts
+SIGNALK_HOST_GLOBALS: value from federation.d.cts
 SIGNALK_HOST_SHARED_MODULES: value from federation.d.cts
+SignalKHostGlobalMap: type from federation.d.cts
 SignalKHostSharedModule: type from federation.d.cts
 hostNotes: value from federation.d.cts
 shared: value from federation.d.cts
+
+=== exports of federation.d.ts ===
+FederationEntry: type from federation.d.ts
+FederationShare: type from federation.d.ts
+SIGNALK_HOST_GLOBALS: value from federation.d.ts
+SIGNALK_HOST_SHARED_MODULES: value from federation.d.ts
+SignalKHostGlobalMap: type from federation.d.ts
+SignalKHostSharedModule: type from federation.d.ts
+default: value from federation.d.ts
+hostNotes: value from federation.d.ts
+shared: value from federation.d.ts
 
 === exports of format.d.ts ===
 FormatCountOptions: type from utils/text.d.ts
@@ -1068,6 +1088,7 @@ SwitchProps: type from components/Switch.d.ts
 HOST_HARNESS_MARKER: value from host-harness/marker.d.ts
 HostConfigurationPanelProps: type from host-harness/load-remote.d.ts
 HostPanelFrame: value from host-harness/HostPanelFrame.d.ts
+HostPanelFrameChrome: type from host-harness/HostPanelFrame.d.ts
 HostPanelFrameProps: type from host-harness/HostPanelFrame.d.ts
 HostShareScope: type from host-harness/share-scope.d.ts
 HostShareScopeEntry: type from host-harness/share-scope.d.ts
@@ -1077,6 +1098,7 @@ PanelRemoteContainer: type from host-harness/load-remote.d.ts
 PanelRemoteModule: type from host-harness/load-remote.d.ts
 PanelRemoteType: type from host-harness/load-remote.d.ts
 createHostShareScope: value from host-harness/share-scope.d.ts
+installHostReactGlobals: value from host-harness/host-globals.d.ts
 loadPanelRemote: value from host-harness/load-remote.d.ts
 
 === exports of index.d.ts ===
@@ -1251,6 +1273,8 @@ ThemeProviderProps: type from theme/context.d.ts
 ThemeToggle: value from components/ThemeToggle.d.ts
 ThemeToggleProps: type from components/ThemeToggle.d.ts
 UnitContent: type from utils/unit.d.ts
+UnitText: value from components/Text.d.ts
+UnitTextProps: type from components/Text.d.ts
 UnsupportedBrowserError: type, value from styles/install.d.ts
 UnsupportedBrowserNotice: value from components/UnsupportedBrowserNotice.d.ts
 UnsupportedBrowserNoticeProps: type from components/UnsupportedBrowserNotice.d.ts
@@ -1320,14 +1344,52 @@ toast: value from components/Toast.d.ts
 
 === federation.d.cts ===
 export type SignalKHostSharedModule = "react" | "react-dom";
+export type SignalKHostGlobalMap = Readonly<{
+    readonly "react": "__SK_REACT__";
+    readonly "react-dom": "__SK_REACT_DOM__";
+    readonly "react-dom/client": "__SK_REACT_DOM_CLIENT__";
+    readonly "react/jsx-runtime": "__SK_REACT_JSX_RUNTIME__";
+}>;
 export interface FederationShare {
     readonly singleton: true;
     readonly requiredVersion: string;
     readonly import: false;
 }
+export declare const SIGNALK_HOST_GLOBALS: SignalKHostGlobalMap;
 export declare const SIGNALK_HOST_SHARED_MODULES: readonly SignalKHostSharedModule[];
 export declare const shared: Readonly<Record<SignalKHostSharedModule, FederationShare>>;
 export declare const hostNotes: string;
+export interface FederationEntry {
+    readonly SIGNALK_HOST_GLOBALS: SignalKHostGlobalMap;
+    readonly SIGNALK_HOST_SHARED_MODULES: readonly SignalKHostSharedModule[];
+    readonly hostNotes: string;
+    readonly shared: Readonly<Record<SignalKHostSharedModule, FederationShare>>;
+}
+
+=== federation.d.ts ===
+export type SignalKHostSharedModule = "react" | "react-dom";
+export type SignalKHostGlobalMap = Readonly<{
+    readonly "react": "__SK_REACT__";
+    readonly "react-dom": "__SK_REACT_DOM__";
+    readonly "react-dom/client": "__SK_REACT_DOM_CLIENT__";
+    readonly "react/jsx-runtime": "__SK_REACT_JSX_RUNTIME__";
+}>;
+export interface FederationShare {
+    readonly singleton: true;
+    readonly requiredVersion: string;
+    readonly import: false;
+}
+export declare const SIGNALK_HOST_GLOBALS: SignalKHostGlobalMap;
+export declare const SIGNALK_HOST_SHARED_MODULES: readonly SignalKHostSharedModule[];
+export declare const shared: Readonly<Record<SignalKHostSharedModule, FederationShare>>;
+export declare const hostNotes: string;
+export interface FederationEntry {
+    readonly SIGNALK_HOST_GLOBALS: SignalKHostGlobalMap;
+    readonly SIGNALK_HOST_SHARED_MODULES: readonly SignalKHostSharedModule[];
+    readonly hostNotes: string;
+    readonly shared: Readonly<Record<SignalKHostSharedModule, FederationShare>>;
+}
+declare const federation: FederationEntry;
 
 === hooks/use-field-validity.d.ts ===
 export interface FieldValidityHandlers {
@@ -1377,7 +1439,7 @@ export interface NumberDraftInputProps {
 }
 export interface NumberDraft {
     readonly finishEdit: () => void;
-    readonly handleChange: (raw: string) => void;
+    readonly handleChange: (raw: string, badInput?: boolean) => void;
     readonly inputProps: NumberDraftInputProps;
     readonly invalidReason: NumberDraftInvalidReason | undefined;
     readonly valid: boolean;
@@ -1405,7 +1467,9 @@ export declare function useResetDrafts(): () => void;
 export declare function useUnsavedChangesGuard(dirty: boolean): void;
 
 === host-harness/HostPanelFrame.d.ts ===
+export type HostPanelFrameChrome = "card-body" | "admin-card";
 export interface HostPanelFrameProps {
+    readonly chrome?: HostPanelFrameChrome | undefined;
     readonly configuration?: unknown;
     readonly onSave?: ((configuration: unknown) => void) | undefined;
     readonly packageName: string;
@@ -1414,6 +1478,9 @@ export interface HostPanelFrameProps {
     readonly url: string;
 }
 export declare function HostPanelFrame(props: HostPanelFrameProps): React.ReactNode;
+
+=== host-harness/host-globals.d.ts ===
+export declare function installHostReactGlobals(target?: Record<string, unknown>): () => void;
 
 === host-harness/load-remote.d.ts ===
 export interface HostConfigurationPanelProps {
@@ -1562,13 +1629,19 @@ export interface PanelAnnounceOptions {
     readonly assertive?: boolean | undefined;
 }
 export type PanelAnnounce = (message: string, options?: PanelAnnounceOptions) => void;
-export declare const PanelAnnouncerProvider: (props: {
-    readonly children?: import("react").ReactNode | undefined;
-    readonly value: PanelAnnounce;
-}) => React.JSX.Element, usePanelAnnouncer: () => PanelAnnounce;
+export declare const { Provider: PanelAnnouncerProvider, useValue: usePanelAnnouncer }: import("./context.js").ValueContext<PanelAnnounce>;
 
 === utils/aria.d.ts ===
 export declare function joinIdReferences(...ids: readonly (string | undefined)[]): string | undefined;
+
+=== utils/context.d.ts ===
+export interface ValueContext<T> {
+    readonly Provider: (props: {
+        readonly children?: ReactNode | undefined;
+        readonly value: T;
+    }) => React.JSX.Element;
+    readonly useValue: () => T;
+}
 
 === utils/focus.d.ts ===
 export interface RevealOptions {
@@ -1611,10 +1684,7 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export type PanelLocale = string | readonly string[];
 
 === utils/locale.d.ts ===
-export declare const PanelLocaleProvider: (props: {
-    readonly children?: import("react").ReactNode | undefined;
-    readonly value: PanelLocale | undefined;
-}) => React.JSX.Element, usePanelLocale: () => PanelLocale | undefined;
+export declare const { Provider: PanelLocaleProvider, useValue: usePanelLocale }: import("./context.js").ValueContext<PanelLocale | undefined>;
 
 === utils/motion.d.ts ===
 export declare function prefersReducedMotion(view: Window | null | undefined): boolean;
@@ -1704,20 +1774,17 @@ export interface PanelLabels {
         readonly title?: string | undefined;
     } | undefined;
 }
-export declare const PanelLabelsProvider: (props: {
-    readonly children?: import("react").ReactNode | undefined;
-    readonly value: PanelLabels | undefined;
-}) => React.JSX.Element, usePanelLabels: () => PanelLabels | undefined;
+export declare const { Provider: PanelLabelsProvider, useValue: usePanelLabels }: import("./context.js").ValueContext<PanelLabels | undefined>;
 
 === utils/polymorphic.d.ts ===
 type IntrinsicElement = keyof React.JSX.IntrinsicElements;
-export type PolymorphicProps<Element extends IntrinsicElement, DefaultElement extends Element, OwnProps extends object> = {
-    [E in Element]: OwnProps & Omit<ComponentPropsWithRef<E>, keyof OwnProps | "as"> & (E extends DefaultElement ? {
+export type PolymorphicProps<Element extends IntrinsicElement, DefaultElement extends Element, OwnProps extends object, Omitted extends PropertyKey = never> = {
+    [E in Element]: OwnProps & Omit<ComponentPropsWithRef<E>, keyof OwnProps | "as" | Omitted> & (E extends DefaultElement ? {
         readonly as?: E | undefined;
     } : {
         readonly as: E;
     });
-}[Element] | (OwnProps & Omit<ComponentPropsWithRef<"div">, keyof OwnProps | "as" | "ref"> & {
+}[Element] | (OwnProps & Omit<ComponentPropsWithRef<"div">, keyof OwnProps | "as" | "ref" | Omitted> & {
     readonly as: Element;
     readonly ref?: React.Ref<HTMLElement> | undefined;
 });
@@ -1787,4 +1854,4 @@ export declare const SPACE_SCALE: readonly [
 export type SpaceScale = (typeof SPACE_SCALE)[number];
 
 === version.d.ts ===
-export declare const PACKAGE_VERSION = "0.14.2";
+export declare const PACKAGE_VERSION = "0.15.0";

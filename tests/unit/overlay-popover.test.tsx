@@ -1,8 +1,9 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CSSProperties, ReactElement } from "react";
-import type * as ReactAria from "react-aria-components";
-import { Button, DialogTrigger } from "react-aria-components";
+import { Button } from "react-aria-components/Button";
+import type * as ReactAriaPopover from "react-aria-components/Popover";
+import { DialogTrigger } from "react-aria-components/Popover";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OverlayPlacement } from "../../src/components/overlay-placement.js";
 import { OverlayPopover } from "../../src/components/overlay-popover.js";
@@ -14,8 +15,8 @@ const surfaces = vi.hoisted((): Record<string, unknown>[] => []);
 
 // React Aria computes the position from the placement, which jsdom cannot
 // lay out, so the spec reads the placement and layer the surface was given.
-vi.mock("react-aria-components", async (importOriginal) => {
-  const actual = await importOriginal<typeof ReactAria>();
+vi.mock("react-aria-components/Popover", async (importOriginal) => {
+  const actual = await importOriginal<typeof ReactAriaPopover>();
   const { createElement } = await import("react");
   return {
     ...actual,

@@ -37,7 +37,7 @@ describe("LabeledField", () => {
     expect(input).toBeRequired();
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(
-      "Use the Signal K server address. Error.A server URL is required.",
+      "Use the Signal K server address. Error. A server URL is required.",
     );
   });
 
@@ -222,11 +222,11 @@ describe("LabeledField", () => {
     const slider = screen.getByRole("slider", { name: /Cache limit/ });
     expect(slider).toHaveAttribute("aria-invalid", "true");
     expect(slider).toHaveAccessibleDescription(
-      "Whole GiB Error.Choose at least 4 GiB.",
+      "Whole GiB Error. Choose at least 4 GiB.",
     );
     expect(
       screen.getByRole("spinbutton", { name: "Cache limit exact value" }),
-    ).toHaveAccessibleDescription("Whole GiB Error.Choose at least 4 GiB.");
+    ).toHaveAccessibleDescription("Whole GiB Error. Choose at least 4 GiB.");
     expect(container.querySelector(".snui-field--inline")).not.toBeNull();
     expect(container.querySelector(".snui-field--compact")).not.toBeNull();
     expect(
@@ -430,7 +430,7 @@ describe("LabeledField control injection", () => {
 
     expect(
       screen.getByRole("spinbutton", { name: "Cache limit exact value" }),
-    ).toHaveAccessibleDescription("Whole GiB Error.Choose at least 4 GiB.");
+    ).toHaveAccessibleDescription("Whole GiB Error. Choose at least 4 GiB.");
     // The primary control received the attributes and none of the lookups.
     const primary = screen.getByRole("textbox", { name: "Cache limit" });
     expect(primary).toHaveAttribute("aria-invalid", "true");
@@ -463,7 +463,7 @@ describe("LabeledField control injection", () => {
     expect(
       screen.getByRole("textbox", { name: "Retention" }),
     ).toHaveAccessibleDescription(
-      "Whole days Error.Choose at least one day. Applies to every logged source. The server keeps four weeks at most.",
+      "Whole days Error. Choose at least one day. Applies to every logged source. The server keeps four weeks at most.",
     );
   });
 
@@ -489,7 +489,7 @@ describe("LabeledField control injection", () => {
     expect(
       screen.getByRole("textbox", { name: "Port" }),
     ).toHaveAccessibleDescription(
-      "Whole numbers Error.Choose a free port. 1 to 65535. Restarting the plugin frees the old port.",
+      "Whole numbers Error. Choose a free port. 1 to 65535. Restarting the plugin frees the old port.",
     );
   });
 
@@ -752,7 +752,7 @@ describe("Region ids spread onto a package control", () => {
     expect(element).not.toHaveAttribute("descriptionid");
     expect(element).not.toHaveAttribute("errorid");
     expect(element).toHaveAccessibleDescription(
-      "Whole GiB Error.Enter at most 10.",
+      "Whole GiB Error. Enter at most 10.",
     );
     expect(error).not.toHaveBeenCalled();
   });

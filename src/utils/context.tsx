@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, use } from "react";
 import { packageError } from "./errors.js";
 
 /**
@@ -22,19 +22,25 @@ export interface ValueContext<T> {
  * Creates a context that always has a value, with its provider and its
  * reader. Destructure it at module scope so the reader is named for what it
  * reads, for example `useHeadingLevel`.
+ *
+ * @internal
  */
 export function createValueContext<T>(defaultValue: T): ValueContext<T> {
   const Context = createContext(defaultValue);
   return {
-    // biome-ignore lint/correctness/noComponentHookFactories: called once per context at module scope, so the provider keeps one identity.
+    // biome-ignore lint/correctness/noComponentHookFactories: module-scope context factory called once per context
     Provider: ({ children, value }) => (
       <Context value={value}>{children}</Context>
     ),
-    useValue: () => useContext(Context),
+    useValue: () => use(Context),
   };
 }
 
-/** A context whose reader refuses to answer outside its provider. */
+/**
+ * A context whose reader refuses to answer outside its provider.
+ *
+ * @internal
+ */
 export interface RequiredContext<T> {
   readonly Provider: ValueContext<T>["Provider"];
   /** Reads the value, naming the component that asked in the failure. */
@@ -52,6 +58,8 @@ export interface RequiredContext<T> {
  * A composed part outside its owner is a caller error rather than a state to
  * render, and the message has to name both ends to be actionable, so the one
  * wording is written here instead of in each part.
+ *
+ * @internal
  */
 export function createRequiredContext<T>(
   displayName: string,

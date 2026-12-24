@@ -118,6 +118,11 @@ describe("the Admin loading contract", () => {
         'export { init as "init", get };\nexport async function load() {}\nexport const x = 1;',
       ),
     ]).toEqual(["init", "get", "load", "x"]);
+    expect([
+      ...findModuleExports(
+        "export var get=()=>1,init=()=>{};export const alpha=1,beta=2;",
+      ),
+    ]).toEqual(["get", "init", "alpha", "beta"]);
     expect(findModuleExports("module.exports = container;").size).toBe(0);
   });
 
@@ -137,6 +142,12 @@ describe("the Admin loading contract", () => {
     expect(() =>
       assertExposesPanel(
         "const n={'./PluginConfigurationPanel':()=>r.e(86)}",
+        "remoteEntry.js",
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertExposesPanel(
+        "if(module===`./PluginConfigurationPanel`)return load;",
         "remoteEntry.js",
       ),
     ).not.toThrow();

@@ -414,13 +414,13 @@ describe("snui-check-consumer --runtime", () => {
     );
   });
 
-  it("needs a module to render", () => {
+  it("defaults --expose to ./PluginConfigurationPanel when omitted", () => {
     const root = runtimeConsumer();
 
     const result = checkConsumer(root, "--runtime");
 
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain("--runtime needs --expose <module>");
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("panel rendered from");
   });
 
   it("reports an argument error before a missing React", () => {

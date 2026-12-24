@@ -228,4 +228,30 @@ describe("Accordion landmarks", () => {
     expect(regions[0]).toHaveAccessibleName("Second");
     expect(ref.current).toBe(screen.getByTestId("accordion"));
   });
+
+  it("unwraps nested fragments around CollapsibleSection children", async () => {
+    const user = userEvent.setup();
+    renderInPanel(
+      <Accordion>
+        {/* biome-ignore lint/complexity/noUselessFragments: testing recursive fragment flattening */}
+        <>
+          <CollapsibleSection title="First">First content</CollapsibleSection>
+          {/* biome-ignore lint/complexity/noUselessFragments: testing nested fragment flattening */}
+          <>
+            <CollapsibleSection title="Second">
+              Second content
+            </CollapsibleSection>
+          </>
+        </>
+      </Accordion>,
+    );
+
+    const first = screen.getByRole("button", { name: "First" });
+    const second = screen.getByRole("button", { name: "Second" });
+    await user.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    await user.click(second);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(second).toHaveAttribute("aria-expanded", "true");
+  });
 });

@@ -14,7 +14,7 @@ import {
   Heading,
   Modal,
   ModalOverlay,
-} from "react-aria-components";
+} from "react-aria-components/Modal";
 import { useNodeRef } from "../hooks/use-node-ref.js";
 import {
   DIALOG_STYLES,

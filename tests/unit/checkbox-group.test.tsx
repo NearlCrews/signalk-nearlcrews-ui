@@ -343,7 +343,7 @@ describe("CheckboxGroup empty warning", () => {
     expect(
       screen.getByRole("group", { name: "Import layers" }),
     ).toHaveAccessibleDescription(
-      "Choose the layers to bring in. Error.Check the chart source. Warning.Nothing will be imported. Layers are imported on save. Imports cover the active chart only.",
+      "Choose the layers to bring in. Error. Check the chart source. Warning. Nothing will be imported. Layers are imported on save. Imports cover the active chart only.",
     );
   });
 

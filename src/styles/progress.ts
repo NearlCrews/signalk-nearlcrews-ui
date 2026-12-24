@@ -113,16 +113,9 @@ ${toneDescendantColorRules("snui-progress", ".snui-progress__fill", "background"
   animation: ${PROGRESS_INDETERMINATE_ANIMATION} ${PROGRESS_SLIDE_DURATION} ease-in-out infinite;
 }
 
-/*
- * Chromium and Edge 118 and 119 match no :dir() selector, so there a
- * right-to-left bar slides left to right; the guard states that loss rather
- * than leaving the engine to drop the rule unseen.
- */
-@supports selector(:dir(rtl)) {
-  .snui-progress--indeterminate:dir(rtl) .snui-progress__fill {
-    /* Longhand: the stylesheet keyframe audit scans animation shorthands. */
-    animation-name: ${PROGRESS_INDETERMINATE_ANIMATION_RTL};
-  }
+.snui-progress--indeterminate:dir(rtl) .snui-progress__fill {
+  /* Longhand: the stylesheet keyframe audit scans animation shorthands. */
+  animation-name: ${PROGRESS_INDETERMINATE_ANIMATION_RTL};
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -155,7 +155,7 @@ const PROGRAM_OPTIONS = {
   noEmit: true,
   skipLibCheck: false,
   strict: true,
-  target: ts.ScriptTarget.ES2022,
+  target: ts.ScriptTarget.ES2023,
   types: [],
 };
 

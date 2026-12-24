@@ -575,7 +575,11 @@ describe("exports map resolution", () => {
     for (const [subpath, declaration] of Object.entries(realManifest.exports)) {
       if (typeof declaration === "string") continue;
       const specifier = exportSpecifier(packageJson.name, subpath);
-      const target = declaration.require ?? declaration.default;
+      const requireTarget =
+        typeof declaration.require === "object" && declaration.require !== null
+          ? declaration.require.default
+          : declaration.require;
+      const target = requireTarget ?? declaration.default;
       expect(consumerRequire.resolve(specifier)).toBe(
         join(packageDirectory, ...target.split("/")),
       );

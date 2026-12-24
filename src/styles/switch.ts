@@ -70,7 +70,7 @@ export const SWITCH_STYLES: StyleModule = {
   background: var(--snui-color-text-muted);
   transform: translateY(-50%);
   transition:
-    inset-inline-start var(--snui-transition-fast),
+    transform var(--snui-transition-fast),
     background-color var(--snui-transition-fast);
 }
 
@@ -92,35 +92,19 @@ export const SWITCH_STYLES: StyleModule = {
   background: var(--snui-color-accent-fill);
 }
 
+/*
+ * The thumb travel runs on the compositor as a transform rather than an
+ * inline-start offset (which animates through layout on every press), with the
+ * right-to-left mirror handled directly by :dir(rtl) across the supported
+ * browser floor.
+ */
 .snui-switch__button[data-selected] .snui-switch__thumb {
-  inset-inline-start: calc(100% - ${THUMB_SIZE} - ${THUMB_INSET});
+  transform: translate(${THUMB_TRAVEL}, -50%);
   background: var(--snui-color-on-accent);
 }
 
-/*
- * The travel above is an inline-direction offset, which is the only form a
- * right-to-left panel mirrors on its own. Where the engine can match a
- * direction selector, the same travel is handed to the compositor as a
- * transform, with the mirror written out: an inline offset animates through
- * layout, and this is the one animation a discrete control runs on every
- * press. Chromium and Edge 118 and 119 match no :dir() selector, so they keep
- * the layout form, which is correct in both directions there.
- */
-@supports selector(:dir(rtl)) {
-  .snui-switch__thumb {
-    transition:
-      transform var(--snui-transition-fast),
-      background-color var(--snui-transition-fast);
-  }
-
-  .snui-switch__button[data-selected] .snui-switch__thumb {
-    inset-inline-start: ${THUMB_INSET};
-    transform: translate(${THUMB_TRAVEL}, -50%);
-  }
-
-  .snui-switch__button[data-selected] .snui-switch__thumb:dir(rtl) {
-    transform: translate(calc(-1 * ${THUMB_TRAVEL}), -50%);
-  }
+.snui-switch__button[data-selected] .snui-switch__thumb:dir(rtl) {
+  transform: translate(calc(-1 * ${THUMB_TRAVEL}), -50%);
 }
 
 .snui-switch__button[data-focus-visible] .snui-switch__track {

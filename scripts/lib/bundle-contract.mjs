@@ -17,7 +17,7 @@ export const BUNDLE_BUILD_OPTIONS = Object.freeze({
   bundle: true,
   minify: true,
   platform: "browser",
-  target: "es2022",
+  target: "es2023",
   write: false,
 });
 

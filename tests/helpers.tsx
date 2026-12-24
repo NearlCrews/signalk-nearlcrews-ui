@@ -236,5 +236,15 @@ export function renderInPanel(
   children: ReactNode,
   props?: Omit<PanelRootProps, "children">,
 ): RenderResult {
-  return render(panel(children, props));
+  const result = render(panel(children, props));
+  // jsdom 31 queues a 0ms WHATWG task to fire the `load` event on PanelRoot's
+  // injected <style> element. Drain 0ms tasks when fake timers are active so
+  // specs asserting `vi.getTimerCount() === 0` observe only component timers
+  // without advancing virtual clock time.
+  if (vi.isFakeTimers()) {
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+  }
+  return result;
 }

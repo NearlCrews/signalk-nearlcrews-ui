@@ -18,7 +18,7 @@ import {
   type MenuSectionProps as RACMenuSectionProps,
   Separator as RACSeparator,
   type SeparatorProps as RACSeparatorProps,
-} from "react-aria-components";
+} from "react-aria-components/Menu";
 import { MENU_STYLES } from "../styles/menu.js";
 import { useModuleStyles } from "../styles/use-module-styles.js";
 import { resolveAriaDisabled } from "../utils/activation.js";

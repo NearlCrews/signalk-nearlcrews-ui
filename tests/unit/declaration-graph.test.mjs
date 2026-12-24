@@ -64,13 +64,25 @@ describe("declaration graph", () => {
         ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
         "./forms": { types: "./dist/forms.d.ts", import: "./dist/forms.js" },
         "./federation": {
-          types: "./dist/federation.d.cts",
-          require: "./dist/federation.cjs",
+          import: {
+            types: "./dist/federation.d.ts",
+            default: "./dist/federation.js",
+          },
+          require: {
+            types: "./dist/federation.d.cts",
+            default: "./dist/federation.cjs",
+          },
+          default: "./dist/federation.cjs",
         },
         "./tokens.css": "./dist/tokens.css",
         "./package.json": "./package.json",
       }),
-    ).toEqual(["federation.d.cts", "forms.d.ts", "index.d.ts"]);
+    ).toEqual([
+      "federation.d.cts",
+      "federation.d.ts",
+      "forms.d.ts",
+      "index.d.ts",
+    ]);
     expect(() =>
       entryDeclarationFiles({ ".": { types: "./types/index.d.ts" } }),
     ).toThrow("is not under ./dist/");

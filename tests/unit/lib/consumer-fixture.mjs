@@ -37,10 +37,11 @@ export const STAMP = /^\d+\.\d+\.\d+$/.test(manifest.version)
   ? manifest.version
   : "0.0.0";
 
-const { cjs: FEDERATION_ENTRY, shared } = renderFederationEntry(
-  manifest.peerDependencies,
-  manifest.version,
-);
+const {
+  cjs: FEDERATION_ENTRY,
+  esm: FEDERATION_ESM_ENTRY,
+  shared,
+} = renderFederationEntry(manifest.peerDependencies, manifest.version);
 
 export { shared };
 
@@ -158,10 +159,12 @@ export function createConsumer({
   const tree = {
     [`${installed}/package.json`]: JSON.stringify(manifest),
     [`${installed}/dist/federation.cjs`]: FEDERATION_ENTRY,
+    [`${installed}/dist/federation.js`]: FEDERATION_ESM_ENTRY,
     [`${installed}/dist/tokens.css`]: TOKENS_CSS,
     "package.json": JSON.stringify({
       name,
       private: true,
+      engines: { node: ">=22" },
       keywords: CONFIGURATOR_KEYWORDS,
       [pinField]: { [manifest.name]: manifest.version },
       ...manifestFields,

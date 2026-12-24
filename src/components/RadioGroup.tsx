@@ -12,7 +12,7 @@ import {
   RadioButton,
   RadioField,
   Text,
-} from "react-aria-components";
+} from "react-aria-components/RadioGroup";
 import { RADIO_STYLES } from "../styles/radio.js";
 import { useOptionalModuleStyles } from "../styles/use-module-styles.js";
 import type { AnnouncementMode } from "../utils/announcement.js";

@@ -291,7 +291,7 @@ describe("NumberField editing", () => {
     expect(input).toHaveValue(null);
     await user.keyboard("{Enter}");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Error.Enter a whole number.");
+    expect(input).toHaveAccessibleDescription("Error. Enter a whole number.");
     expect(onValueChange).not.toHaveBeenCalled();
     expect(screen.getByTestId("committed")).toHaveTextContent("10");
 
@@ -319,7 +319,7 @@ describe("NumberField editing", () => {
     await user.type(input, "99");
     await user.keyboard("{Enter}");
     expect(input).toHaveAccessibleDescription(
-      "Error.Enter a whole number from 1 to 60.",
+      "Error. Enter a whole number from 1 to 60.",
     );
     expect(screen.getByTestId("committed")).toHaveTextContent("9");
     expect(onValidityChange.mock.calls).toEqual([[false], [true], [false]]);
@@ -355,12 +355,12 @@ describe("NumberField editing", () => {
 
     await user.keyboard("{Enter}");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Error.Enter a whole number.");
+    expect(input).toHaveAccessibleDescription("Error. Enter a whole number.");
 
     // A reason on screen follows the draft while it stays invalid.
     await user.type(input, "0");
     expect(input).toHaveAccessibleDescription(
-      "Error.Enter a whole number from 1 to 60.",
+      "Error. Enter a whole number from 1 to 60.",
     );
 
     // The first valid keystroke clears it.
@@ -443,7 +443,7 @@ describe("NumberField editing", () => {
     await user.keyboard("{Enter}");
     // The danger mark leads every field error, so it leads the description
     // the message is read as part of.
-    expect(input).toHaveAccessibleDescription(`Error.${message}`);
+    expect(input).toHaveAccessibleDescription(`Error. ${message}`);
   });
 
   it("keeps an invalid draft on blur so the user can see what to fix", async () => {
@@ -511,7 +511,7 @@ describe("NumberField editing", () => {
     // Both bounds have to be typeable back into the field, which reads
     // neither "100,000" nor "1e-7".
     expect(input).toHaveAccessibleDescription(
-      "Error.Enter a number from 0.0000001 to 100000.",
+      "Error. Enter a number from 0.0000001 to 100000.",
     );
   });
 
@@ -672,11 +672,13 @@ describe("NumberField editing", () => {
     );
 
     const input = screen.getByRole("spinbutton", { name: "Port" });
-    expect(input).toHaveAccessibleDescription("Error.Port is already in use.");
+    expect(input).toHaveAccessibleDescription("Error. Port is already in use.");
     await user.clear(input);
     await user.type(input, "30.5");
     await user.keyboard("{Enter}");
-    expect(input).toHaveAccessibleDescription("Error.Ports are whole numbers.");
+    expect(input).toHaveAccessibleDescription(
+      "Error. Ports are whole numbers.",
+    );
   });
 
   it("fills the bounds into a message given as text, from the prop and the bundle", async () => {
@@ -702,13 +704,13 @@ describe("NumberField editing", () => {
     await user.type(input, "70000");
     await user.keyboard("{Enter}");
     expect(input).toHaveAccessibleDescription(
-      "Error.Höchstens 65535, mindestens 1024.",
+      "Error. Höchstens 65535, mindestens 1024.",
     );
 
     await user.clear(input);
     await user.type(input, "80");
     expect(input).toHaveAccessibleDescription(
-      "Error.Mindestens 1024; {unknown} bleibt.",
+      "Error. Mindestens 1024; {unknown} bleibt.",
     );
   });
 
@@ -734,7 +736,7 @@ describe("NumberField editing", () => {
     await user.clear(input);
     await user.type(input, "1");
     await user.keyboard("{Enter}");
-    expect(input).toHaveAccessibleDescription("Error.At least 2 knots. knots");
+    expect(input).toHaveAccessibleDescription("Error. At least 2 knots. knots");
     expect(belowMin).toHaveBeenLastCalledWith({
       exclusiveMax: true,
       exclusiveMin: false,
@@ -763,9 +765,9 @@ describe("NumberField editing", () => {
     const input = screen.getByRole("spinbutton", { name: "Offset" });
     await user.clear(input);
     await user.keyboard("{Enter}");
-    expect(input).toHaveAccessibleDescription("Error.Enter an offset.");
+    expect(input).toHaveAccessibleDescription("Error. Enter an offset.");
     await user.type(input, "1");
-    expect(input).toHaveAccessibleDescription("Error.From 2 to {max}.");
+    expect(input).toHaveAccessibleDescription("Error. From 2 to {max}.");
   });
 
   it("reads a named unit by its name while it shows the symbol", () => {
@@ -1007,5 +1009,86 @@ describe("useNumberDraft standalone", () => {
     // The leading zero committed on its own keystroke; the hex notation that
     // followed commits nothing, rather than the 16 `Number` would read.
     expect(screen.getByTestId("value")).toHaveTextContent("0");
+  });
+
+  it("treats native validity.badInput as notANumber rather than empty under allowEmpty", () => {
+    const onValueChange = vi.fn();
+    const onValidityChange = vi.fn();
+    function BadInputProbe(): ReactElement {
+      const [resetKey, setResetKey] = useState(0);
+      const draft = useNumberDraft(12, onValueChange, {
+        allowEmpty: true,
+        onValidityChange,
+        resetKey,
+      });
+      return (
+        <>
+          <NumberInput aria-label="Heading" {...draft.inputProps} />
+          <output data-testid="valid">{String(draft.valid)}</output>
+          <output data-testid="reason">{draft.invalidReason ?? "none"}</output>
+          <button type="button" onClick={() => setResetKey((n) => n + 1)}>
+            Reset
+          </button>
+        </>
+      );
+    }
+    renderInPanel(<BadInputProbe />);
+
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", {
+      name: "Heading",
+    });
+    // Simulate a browser exposing value="" with validity.badInput=true (e.g.
+    // after typing "--" or "1..2" into <input type="number">).
+    let badInput = true;
+    Object.defineProperty(input, "validity", {
+      configurable: true,
+      get: () => ({ badInput }),
+    });
+    fireEvent.change(input, { target: { value: "" } });
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId("valid")).toHaveTextContent("false");
+    expect(onValidityChange).toHaveBeenCalledWith(false);
+    expect(screen.getByTestId("reason")).toHaveTextContent("none");
+
+    fireEvent.blur(input);
+    expect(screen.getByTestId("reason")).toHaveTextContent("notANumber");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+
+    // Resetting drops the invalid draft and clears the native badInput buffer.
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByTestId("valid")).toHaveTextContent("true");
+    expect(input.value).toBe("12");
+    badInput = false;
+  });
+
+  it("commits fallback and clears native badInput on blur in clamp mode", () => {
+    const onValueChange = vi.fn();
+    function ClampBadInput(): ReactElement {
+      const [value, setValue] = useState<number | undefined>(10);
+      const draft = useNumberDraft(
+        value,
+        (next) => {
+          onValueChange(next);
+          setValue(next);
+        },
+        { fallback: 0 },
+      );
+      return <NumberInput aria-label="Trim" {...draft.inputProps} />;
+    }
+    renderInPanel(<ClampBadInput />);
+
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", {
+      name: "Trim",
+    });
+    Object.defineProperty(input, "validity", {
+      configurable: true,
+      get: () => ({ badInput: true }),
+    });
+    fireEvent.change(input, { target: { value: "" } });
+    expect(onValueChange).toHaveBeenCalledWith(0);
+
+    fireEvent.blur(input);
+    expect(input.value).toBe("0");
   });
 });

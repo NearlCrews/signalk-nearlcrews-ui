@@ -1,12 +1,15 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
+import { pathToFileURL } from "node:url";
+
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
   createFederationShared,
   HOST_NOTES,
   renderFederationEntry,
+  SIGNALK_HOST_GLOBALS,
   SIGNALK_HOST_SHARED_MODULES,
 } from "../../scripts/lib/federation-share.mjs";
 import { removeTemporaryTrees, temporaryTree } from "./lib/temporary-tree.mjs";
@@ -37,31 +40,44 @@ describe("federation share map", () => {
     );
   });
 
-  it("renders a CommonJS entry that loads with the same map and notes", () => {
-    const { cjs, dts, shared } = renderFederationEntry(
+  it("renders CommonJS and ESM entries that load with the same map, globals, and notes", async () => {
+    const { cjs, dcts, dts, esm, shared } = renderFederationEntry(
       peerDependencies,
       "0.9.0",
     );
     const directory = temporaryTree("snui-federation-", {
       "federation.cjs": cjs,
+      "federation.mjs": esm,
     });
-    const loaded = createRequire(import.meta.url)(
+    const loadedCjs = createRequire(import.meta.url)(
       join(directory, "federation.cjs"),
     );
-    expect(loaded.shared).toEqual(shared);
-    expect(Object.isFrozen(loaded.shared)).toBe(true);
-    for (const share of Object.values(loaded.shared)) {
-      expect(Object.isFrozen(share)).toBe(true);
+    const loadedEsm = await import(
+      pathToFileURL(join(directory, "federation.mjs")).href
+    );
+    for (const loaded of [loadedCjs, loadedEsm]) {
+      expect(loaded.shared).toEqual(shared);
+      expect(Object.isFrozen(loaded.shared)).toBe(true);
+      for (const share of Object.values(loaded.shared)) {
+        expect(Object.isFrozen(share)).toBe(true);
+      }
+      expect(loaded.hostNotes).toBe(HOST_NOTES);
+      expect([...loaded.SIGNALK_HOST_SHARED_MODULES]).toEqual([
+        "react",
+        "react-dom",
+      ]);
+      expect(loaded.SIGNALK_HOST_GLOBALS).toEqual(SIGNALK_HOST_GLOBALS);
+      expect(Object.isFrozen(loaded.SIGNALK_HOST_GLOBALS)).toBe(true);
     }
-    expect(loaded.hostNotes).toBe(HOST_NOTES);
-    expect([...loaded.SIGNALK_HOST_SHARED_MODULES]).toEqual([
-      "react",
-      "react-dom",
-    ]);
     expect(cjs).toContain("signalk-nearlcrews-ui 0.9.0");
+    expect(esm).toContain("signalk-nearlcrews-ui 0.9.0");
     expect(dts).toContain('"react" | "react-dom"');
+    expect(dts).toContain("export declare const SIGNALK_HOST_GLOBALS");
     expect(dts).toContain("export declare const shared");
     expect(dts).toContain("export declare const hostNotes: string");
+    expect(dts).toContain("export default federation;");
+    expect(dcts).toContain("export declare const shared");
+    expect(dcts).not.toContain("export default");
   });
 
   it("explains the non-strict singleton decision", () => {

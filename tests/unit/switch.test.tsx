@@ -183,6 +183,6 @@ describe("Switch", () => {
       ),
     );
     expect(region).toHaveTextContent("Engage the pump first.");
-    expect(toggle).toHaveAccessibleDescription("Error.Engage the pump first.");
+    expect(toggle).toHaveAccessibleDescription("Error. Engage the pump first.");
   });
 });

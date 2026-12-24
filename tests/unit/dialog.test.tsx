@@ -649,11 +649,14 @@ describe("Dialog", () => {
     );
 
     const scrim = getScrim(container);
-    expect(scrim).toHaveStyle({ zIndex: "calc(var(--snui-z-modal) + 1)" });
+    expect(scrim).toBeInstanceOf(HTMLElement);
+    expect((scrim as HTMLElement).style.zIndex).toBe(
+      "calc(var(--snui-z-modal) + 1)",
+    );
     await user.click(screen.getByRole("button", { name: "Show details" }));
-    expect(screen.getByRole("dialog", { name: "Show details" })).toHaveStyle({
-      zIndex: "calc(var(--snui-z-modal) + 2)",
-    });
+    expect(
+      screen.getByRole("dialog", { name: "Show details" }).style.zIndex,
+    ).toBe("calc(var(--snui-z-modal) + 2)");
   });
 });
 

@@ -33,6 +33,7 @@ import {
 import {
   DEFAULT_TIMEOUT_MS,
   installDomStubs,
+  installHostReactGlobalsInRealm,
   isContainer,
   loadConsumerReact,
   loadExposedModule,
@@ -76,6 +77,8 @@ export async function renderModuleRemoteInRealm({
   onStage = () => {},
   react,
   reactDom,
+  reactDomClient,
+  reactJsxRuntime,
   renderCompatibilityNotice = true,
   renderToStaticMarkup,
   states,
@@ -83,6 +86,12 @@ export async function renderModuleRemoteInRealm({
 }) {
   const entryName = basename(new URL(entryUrl).pathname);
   installDomStubs(globalObject, entryUrl);
+  installHostReactGlobalsInRealm(globalObject, {
+    react,
+    reactDom,
+    reactDomClient,
+    reactJsxRuntime,
+  });
   let panelModule;
   try {
     onStage("evaluate");

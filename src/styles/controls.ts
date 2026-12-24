@@ -14,6 +14,7 @@ import {
   FORCED_COLORS_HIGHLIGHT_DECLARATIONS,
   FORCED_COLORS_INVALID_DECLARATIONS,
   GROUP_LEGEND_DECLARATIONS,
+  INVALID_FIELD_SELECTOR,
   INVALID_OUTLINE_DECLARATIONS,
   NARROW_PANEL_QUERY,
   NON_LINK_DESCENDANTS,
@@ -319,7 +320,7 @@ ${FIELD_DESCRIPTION_DECLARATIONS}
   opacity: 1;
 }
 
-.snui-input[aria-invalid="true"] {
+.snui-input${INVALID_FIELD_SELECTOR} {
   border-color: var(--snui-color-danger);
 }
 
@@ -330,7 +331,7 @@ ${FIELD_DESCRIPTION_DECLARATIONS}
  * shape cue that survives the cap, and it stands aside while the field is
  * focused, because the focus ring owns the outline there.
  */
-.snui-input[aria-invalid="true"]:not(:focus-visible) {
+.snui-input${INVALID_FIELD_SELECTOR}:not(:focus-visible) {
 ${INVALID_OUTLINE_DECLARATIONS}
 }
 
@@ -362,19 +363,11 @@ ${INVALID_OUTLINE_DECLARATIONS}
   background-size: ${SELECT_ARROW_SIZE} ${SELECT_ARROW_SIZE};
 }
 
-/*
- * Background positions are physical, so a right-to-left select moves its
- * arrow into the room the logical padding keeps. Chromium and Edge 118 and
- * 119 match no :dir() selector, so there the arrow stays on the right while
- * the room moves left; the guard states that loss rather than leaving the
- * engine to drop the rule unseen.
- */
-@supports selector(:dir(rtl)) {
-  .snui-select:dir(rtl) {
-    background-position:
-      ${SELECT_ARROW_INSET_OUTER} 50%,
-      ${SELECT_ARROW_INSET_INNER} 50%;
-  }
+/* Background positions are physical, so a right-to-left select moves its arrow into the room the logical padding keeps. */
+.snui-select:dir(rtl) {
+  background-position:
+    ${SELECT_ARROW_INSET_OUTER} 50%,
+    ${SELECT_ARROW_INSET_INNER} 50%;
 }
 
 /*
@@ -397,7 +390,7 @@ ${SELECTION_GLYPH_DECLARATIONS}
 }
 
 @media (hover: hover) {
-  .snui-checkbox__control:hover .snui-checkbox__input${NOT_BLOCKED}:not([aria-invalid="true"]) {
+  .snui-checkbox__control:hover .snui-checkbox__input${NOT_BLOCKED}:not([aria-invalid="true"], :user-invalid:not([aria-invalid="false"])) {
     border-color: var(--snui-color-accent-fill);
   }
 }
@@ -462,12 +455,12 @@ ${FIELD_ERROR_DECLARATIONS}
   padding-inline-start: 0;
 }
 
-.snui-checkbox__input[aria-invalid="true"] {
+.snui-checkbox__input${INVALID_FIELD_SELECTOR} {
   border-color: var(--snui-color-danger);
 }
 
 /* The same shape every invalid value control carries beside the color. */
-.snui-checkbox__input[aria-invalid="true"]:not(:focus-visible) {
+.snui-checkbox__input${INVALID_FIELD_SELECTOR}:not(:focus-visible) {
 ${INVALID_OUTLINE_DECLARATIONS}
 }
 
@@ -794,8 +787,8 @@ ${FORCED_COLORS_FOCUS_VISIBLE_DECLARATIONS}
    * there and this rule would otherwise outweigh it. A select carries the
    * input class, so the first selector covers it.
    */
-  .snui-input[aria-invalid="true"]:not(:focus-visible),
-  .snui-checkbox__input[aria-invalid="true"]:not(:focus-visible) {
+  .snui-input${INVALID_FIELD_SELECTOR}:not(:focus-visible),
+  .snui-checkbox__input${INVALID_FIELD_SELECTOR}:not(:focus-visible) {
 ${FORCED_COLORS_INVALID_DECLARATIONS}
   }
 

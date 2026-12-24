@@ -9,7 +9,7 @@ import {
   SwitchButton,
   SwitchField,
   Text,
-} from "react-aria-components";
+} from "react-aria-components/Switch";
 import { SWITCH_STYLES } from "../styles/switch.js";
 import { useOptionalModuleStyles } from "../styles/use-module-styles.js";
 import type { AnnouncementMode } from "../utils/announcement.js";

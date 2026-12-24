@@ -96,6 +96,18 @@ describe("Banner announcements, actions, and focus", () => {
     );
   });
 
+  it("avoids double punctuation when a banner title already ends with terminal punctuation", () => {
+    renderInPanel(
+      <Banner tone="danger" live="assertive" title="Connection failed!">
+        Check the cable.
+      </Banner>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Error. Connection failed! Check the cable.",
+    );
+  });
+
   it("does not interrupt users for persistent danger content", () => {
     const { container } = renderInPanel(
       <Banner tone="danger">The provider is unavailable.</Banner>,

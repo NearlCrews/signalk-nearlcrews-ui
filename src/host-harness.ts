@@ -13,8 +13,10 @@
  */
 export {
   HostPanelFrame,
+  type HostPanelFrameChrome,
   type HostPanelFrameProps,
 } from "./host-harness/HostPanelFrame.js";
+export { installHostReactGlobals } from "./host-harness/host-globals.js";
 export {
   type HostConfigurationPanelProps,
   type LoadPanelRemoteOptions,

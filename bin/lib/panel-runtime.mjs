@@ -605,6 +605,8 @@ export function loadConsumerReact(consumerRequire) {
     return {
       react: consumerRequire("react"),
       reactDom: consumerRequire("react-dom"),
+      reactDomClient: consumerRequire("react-dom/client"),
+      reactJsxRuntime: consumerRequire("react/jsx-runtime"),
       renderToStaticMarkup:
         consumerRequire("react-dom/server").renderToStaticMarkup,
     };
@@ -613,6 +615,31 @@ export function loadConsumerReact(consumerRequire) {
       `--runtime renders the panel with the consumer's own React, which is not installed: ${cause.message}`,
       { cause },
     );
+  }
+}
+
+/**
+ * Installs Signal K Admin's `window.__SK_REACT*__` globals on `globalObject`
+ * so ESM host-global remotes (Vite, Rolldown, esbuild) resolve React in the
+ * runtime check the same way they do inside Signal K Admin.
+ */
+export function installHostReactGlobalsInRealm(
+  globalObject,
+  { react, reactDom, reactDomClient, reactJsxRuntime },
+  { enumerable = false } = {},
+) {
+  const attributes = enumerable
+    ? { configurable: true, enumerable: true, writable: true }
+    : { configurable: true, writable: true };
+  for (const [name, value] of [
+    ["__SK_REACT__", react],
+    ["__SK_REACT_DOM__", reactDom],
+    ["__SK_REACT_DOM_CLIENT__", reactDomClient],
+    ["__SK_REACT_JSX_RUNTIME__", reactJsxRuntime],
+  ]) {
+    if (value !== undefined) {
+      Object.defineProperty(globalObject, name, { ...attributes, value });
+    }
   }
 }
 

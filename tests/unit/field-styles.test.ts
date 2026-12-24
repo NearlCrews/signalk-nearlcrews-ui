@@ -4,6 +4,7 @@ import { CONTROL_STYLES } from "../../src/styles/controls.js";
 import { FORM_STYLES } from "../../src/styles/forms.js";
 import { FOUNDATION_STYLES } from "../../src/styles/foundation.js";
 import {
+  INVALID_FIELD_SELECTOR,
   SELECTION_GLYPH_SIZE,
   TRACK_THICKNESS,
   TRACK_THICKNESS_COARSE,
@@ -71,7 +72,7 @@ describe("range styles", () => {
   it("keeps the fill boundary visible while the value is invalid", () => {
     const invalid = ruleBody(
       RANGE_STYLES.styles,
-      '.snui-range[aria-invalid="true"]',
+      `.snui-range${INVALID_FIELD_SELECTOR}`,
     );
     expect(invalid).toContain(
       "--snui-range-progress-color: var(--snui-color-danger);",
@@ -107,11 +108,9 @@ describe("range styles", () => {
 });
 
 describe("switch styles", () => {
-  it("hands the thumb travel to the compositor where direction can be matched", () => {
-    // An inline offset is the only travel a right-to-left panel mirrors on
-    // its own, so the transform arrives with its own mirror and only where
-    // the engine can match the direction selector.
-    expect(SWITCH_STYLES.styles).toContain("@supports selector(:dir(rtl)) {");
+  it("animates thumb travel on the compositor with native :dir(rtl) mirroring", () => {
+    expect(SWITCH_STYLES.styles).not.toContain("@supports selector(:dir(rtl))");
+    expect(SWITCH_STYLES.styles).not.toContain("inset-inline-start: calc(100%");
     expect(normalizedCss(SWITCH_STYLES.styles)).toContain(
       "transition: transform var(--snui-transition-fast),",
     );
@@ -119,12 +118,6 @@ describe("switch styles", () => {
     expect(SWITCH_STYLES.styles).toContain(`translate(${travel}, -50%)`);
     expect(SWITCH_STYLES.styles).toContain(
       `translate(calc(-1 * ${travel}), -50%)`,
-    );
-  });
-
-  it("keeps the inline offset for engines without a direction selector", () => {
-    expect(SWITCH_STYLES.styles).toContain(
-      "inset-inline-start: calc(100% - 0.875rem - 0.125rem);",
     );
   });
 });

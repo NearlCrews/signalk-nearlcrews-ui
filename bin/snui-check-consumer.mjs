@@ -49,9 +49,9 @@
  * security boundary. Point the check at a build and a working tree the
  * operator trusts.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
@@ -77,6 +77,7 @@ import {
   RUNTIME_DEPENDENCY_COST,
   runtimeDependencyFieldOf,
 } from "./lib/consumer-checks.mjs";
+import { collectFiles } from "./lib/file-walk.mjs";
 import {
   assertConfiguratorKeyword,
   assertEntryCarriesNoLibrary,
@@ -84,6 +85,8 @@ import {
   assertModuleContainer,
   assertRemoteLocation,
   assertWebpackContainer,
+  isWebpackContainer,
+  PLUGIN_CONFIG_PANEL,
   remoteFormatOf,
   toSafeModuleId,
 } from "./lib/host-loading.mjs";
@@ -105,6 +108,7 @@ import {
   loadConsumerReact,
   renderPanelRemote,
 } from "./lib/panel-runtime.mjs";
+import { assertSignalKPluginCompliance } from "./lib/signalk-compliance.mjs";
 import { assertDoubledOverrides } from "./lib/style-overrides.mjs";
 
 /**
@@ -149,9 +153,7 @@ const USAGE = `Usage: snui-check-consumer ${[
       !runtime && name !== "--runtime" && !REQUIRED_OPTIONS.includes(name),
   ).map((option) => `[${describeOption(option)}]`),
   `[--runtime ${OPTION_TABLE.filter(({ runtime }) => runtime)
-    .map((option, index) =>
-      index === 0 ? describeOption(option) : `[${describeOption(option)}]`,
-    )
+    .map((option) => `[${describeOption(option)}]`)
     .join(" ")}]`,
 ].join(
   " ",
@@ -286,7 +288,13 @@ function readParseRange(consumerRequire) {
  * Asserts the entry loads the way the Admin will load it, for the script tag
  * the server writes for this package's type. Returns a clause for the summary.
  */
-function assertHostLoading({ argv, consumerManifest, entryName, entrySource }) {
+function assertHostLoading({
+  argv,
+  consumerManifest,
+  entryName,
+  entrySource,
+  webpackContainer,
+}) {
   const format = remoteFormatOf(consumerManifest);
   const containerOption = readOption(argv, "--container", "a global name");
   if (format === "module") {
@@ -296,7 +304,12 @@ function assertHostLoading({ argv, consumerManifest, entryName, entrySource }) {
       );
     }
     assertModuleContainer(entrySource, entryName);
-    return { clause: "module remote exporting get and init", format };
+    return {
+      clause: webpackContainer
+        ? "module remote exporting get and init"
+        : "ESM host-global remote exporting get and init",
+      format,
+    };
   }
   const containerName =
     containerOption ?? toSafeModuleId(consumerManifest.name ?? "");
@@ -334,12 +347,8 @@ async function assertRuntime({
   scripts,
   version,
 }) {
-  const exposedModule = readOption(argv, "--expose", "a module name");
-  if (exposedModule === undefined) {
-    throw new Error(
-      "--runtime needs --expose <module>, the name the remote exposes the panel under, such as ./PluginConfigurationPanel.",
-    );
-  }
+  const exposedModule =
+    readOption(argv, "--expose", "a module name") ?? PLUGIN_CONFIG_PANEL;
 
   // The host states come first, so a panel that cannot open on a fresh
   // install fails before a configured render can hide it.
@@ -513,7 +522,7 @@ async function readConsumer(root) {
  * own files instead. Each is read once, on first use: the scans take an
  * asset's text and the size checks its bytes.
  */
-function readRemoteAssets(argv, remoteEntry) {
+async function readRemoteAssets(argv, remoteEntry) {
   const remoteDirectory = dirname(remoteEntry);
   const entryName = basename(remoteEntry);
   const namedAssets = readValues(
@@ -524,9 +533,16 @@ function readRemoteAssets(argv, remoteEntry) {
   const assetNames =
     namedAssets.length > 0
       ? [...new Set([entryName, ...namedAssets])]
-      : readdirSync(remoteDirectory).filter((name) =>
-          REMOTE_ASSET_FILE.test(name),
-        );
+      : (
+          await collectFiles(remoteDirectory, {
+            matches: (name) => REMOTE_ASSET_FILE.test(name),
+            skipHidden: true,
+          })
+        )
+          .map((filePath) =>
+            relative(remoteDirectory, filePath).split(sep).join("/"),
+          )
+          .sort();
   const assetBytes = new Map();
   const bytesOf = (name) => {
     if (!assetBytes.has(name)) {
@@ -589,9 +605,10 @@ async function main() {
     allowRuntimeDependency,
   });
   assertConfiguratorKeyword(consumerManifest);
+  assertSignalKPluginCompliance(consumerManifest, root);
   assertRemoteLocation(root, remoteEntry);
 
-  const { assetNames, bytesOf, entryName, readAssets } = readRemoteAssets(
+  const { assetNames, bytesOf, entryName, readAssets } = await readRemoteAssets(
     argv,
     remoteEntry,
   );
@@ -603,7 +620,11 @@ async function main() {
 
   // The static reads come before the entry runs, so a finding they can name
   // is not reported as whatever the evaluation tripped over first.
-  assertWebpackContainer(entrySource, entryName);
+  const format = remoteFormatOf(consumerManifest);
+  const webpackContainer = isWebpackContainer(entrySource);
+  if (format === "classic") {
+    assertWebpackContainer(entrySource, entryName);
+  }
   assertExposesPanel(entrySource, entryName);
   assertEntryCarriesNoLibrary(entrySource, entryName);
   const hostLoading = assertHostLoading({
@@ -611,6 +632,7 @@ async function main() {
     consumerManifest,
     entryName,
     entrySource,
+    webpackContainer,
   });
 
   assertVersionStamp(
@@ -627,7 +649,9 @@ async function main() {
 
   // The installed package's own share map is the published one for this version.
   const { shared } = consumerRequire(`${PACKAGE_NAME}/federation`);
-  assertConsumedShares(entrySource, shared, readParseRange(consumerRequire));
+  if (webpackContainer) {
+    assertConsumedShares(entrySource, shared, readParseRange(consumerRequire));
+  }
 
   // The summary, one clause per check, in the order the checks ran.
   const clauses = [
@@ -638,10 +662,14 @@ async function main() {
     "version stamp",
     "no React runtime",
     "production JSX runtime",
-    `host shares ${joinNames(Object.keys(shared))}`,
+    ...(webpackContainer
+      ? [`host shares ${joinNames(Object.keys(shared))}`]
+      : ["ESM host globals"]),
   ];
 
-  const webpackConfigPath = findWebpackConfig(root, webpackConfigOption);
+  const webpackConfigPath = webpackContainer
+    ? findWebpackConfig(root, webpackConfigOption)
+    : undefined;
   if (webpackConfigPath !== undefined) {
     const config = await loadWebpackConfig(webpackConfigPath);
     assertConfiguredShares(findSharedOption(config), shared);

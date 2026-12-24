@@ -81,7 +81,7 @@ describe("Checkbox", () => {
     expect(checkbox).toHaveAttribute("aria-invalid", "true");
     expect(checkbox).toHaveAttribute("aria-errormessage");
     expect(checkbox).toHaveAccessibleDescription(
-      "Starts the optional data provider. Error.Accept the provider terms first.",
+      "Starts the optional data provider. Error. Accept the provider terms first.",
     );
     expect(
       screen
@@ -134,7 +134,7 @@ describe("Checkbox", () => {
     expect(
       screen.getByRole("checkbox", { name: "Primary provider" }),
     ).toHaveAccessibleDescription(
-      "Answers first. At least one provider stays selected. Error.Check the key. Applies to every vessel.",
+      "Answers first. At least one provider stays selected. Error. Check the key. Applies to every vessel.",
     );
   });
 });
@@ -487,7 +487,7 @@ describe("Checkbox blocked reason", () => {
     const box = screen.getByRole("checkbox", { name: "Primary provider" });
     // Read after the description and before the error, and never drawn.
     expect(box).toHaveAccessibleDescription(
-      "Answers first. At least one provider stays selected. Error.Check the key.",
+      "Answers first. At least one provider stays selected. Error. Check the key.",
     );
     expect(
       screen.getByText("At least one provider stays selected."),

@@ -29,11 +29,11 @@ module.exports = {
         test: /\.tsx?$/,
         exclude: /node_modules/,
         use: {
-          loader: "ts-loader",
+          loader: "esbuild-loader",
           options: {
-            configFile: path.resolve(__dirname, "../../../tsconfig.json"),
-            transpileOnly: true,
-            compilerOptions: { noEmit: false },
+            jsx: "automatic",
+            target: "es2023",
+            tsconfig: path.resolve(__dirname, "../../../tsconfig.json"),
           },
         },
       },

@@ -13,6 +13,7 @@ import type {
   StackProps,
   StatusIndicatorProps,
   UnitContent,
+  UnitTextProps,
 } from "../../src/index.js";
 
 /**
@@ -62,6 +63,11 @@ describe("layout structure", () => {
     expectTypeOf<MetricProps["unit"]>().toEqualTypeOf<
       UnitContent | undefined
     >();
+    expectTypeOf<UnitTextProps["unit"]>().toEqualTypeOf<UnitContent>();
+    expectTypeOf<UnitTextProps["value"]>().toEqualTypeOf<
+      ReactNode | undefined
+    >();
+    expectTypeOf<"children">().not.toExtend<keyof UnitTextProps>();
   });
 
   it("divides a stack and leads a section header", () => {

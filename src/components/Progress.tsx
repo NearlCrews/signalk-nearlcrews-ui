@@ -4,11 +4,11 @@ import {
   type RefAttributes,
   useId,
 } from "react";
+import { Label } from "react-aria-components/Label";
 import {
-  Label,
   ProgressBar,
   type ProgressBarProps as RACProgressBarProps,
-} from "react-aria-components";
+} from "react-aria-components/ProgressBar";
 import { PROGRESS_STYLES } from "../styles/progress.js";
 import { useOptionalModuleStyles } from "../styles/use-module-styles.js";
 import { joinIdReferences } from "../utils/aria.js";

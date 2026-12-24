@@ -3,6 +3,8 @@ import type {
   ChangeEventHandler,
   KeyboardEventHandler,
   MouseEventHandler,
+  PointerEventHandler,
+  TouchEventHandler,
 } from "react";
 import { hasText } from "./labels.js";
 import { warnOnce } from "./warn-once.js";
@@ -121,12 +123,18 @@ export interface BlockedActivationOptions<Target> {
   readonly exposeState?: boolean | undefined;
   readonly onClick?: MouseEventHandler<Target> | undefined;
   readonly onKeyDown?: KeyboardEventHandler<Target> | undefined;
+  readonly onMouseDown?: MouseEventHandler<Target> | undefined;
+  readonly onPointerDown?: PointerEventHandler<Target> | undefined;
+  readonly onTouchStart?: TouchEventHandler<Target> | undefined;
 }
 
 export interface BlockedActivationProps<Target> {
   readonly "aria-disabled": true | undefined;
   readonly onClick: MouseEventHandler<Target>;
   readonly onKeyDown: KeyboardEventHandler<Target>;
+  readonly onMouseDown: MouseEventHandler<Target> | undefined;
+  readonly onPointerDown: PointerEventHandler<Target> | undefined;
+  readonly onTouchStart: TouchEventHandler<Target> | undefined;
 }
 
 /**
@@ -144,12 +152,22 @@ export function blockedActivationProps<Target>({
   exposeState = true,
   onClick,
   onKeyDown,
+  onMouseDown,
+  onPointerDown,
+  onTouchStart,
 }: BlockedActivationOptions<Target>): BlockedActivationProps<Target> {
   if (blocked) {
+    // Down handlers are withheld without calling `preventDefault()` so a
+    // pointer click can still move native focus onto a focusable
+    // `aria-disabled` control while React Aria's `usePress` never sees a
+    // pointerdown without a matching click and never latches `isPressed`.
     return {
       "aria-disabled": disabled || !exposeState ? undefined : true,
       onClick: refuseActivation,
       onKeyDown: refuseActivationKeys(activationKeys, onKeyDown),
+      onMouseDown: onMouseDown === undefined ? undefined : ignoreActivation,
+      onPointerDown: onPointerDown === undefined ? undefined : ignoreActivation,
+      onTouchStart: onTouchStart === undefined ? undefined : ignoreActivation,
     };
   }
   // The pair travels as one object, so both handlers are always present: a
@@ -158,6 +176,9 @@ export function blockedActivationProps<Target>({
     "aria-disabled": undefined,
     onClick: onClick ?? ignoreActivation,
     onKeyDown: onKeyDown ?? ignoreActivation,
+    onMouseDown,
+    onPointerDown,
+    onTouchStart,
   };
 }
 

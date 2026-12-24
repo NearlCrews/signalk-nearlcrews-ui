@@ -1,9 +1,10 @@
 /**
  * Keeps the React Aria packages this library ships as one compatible set.
  *
- * `react-aria` is a direct dependency even though no source file imports it.
- * react-aria-components depends on it, and a direct range is the lever that
- * lets this repository require one installed copy at a version it has tested:
+ * `react-aria` is a direct dependency (imported directly by `src/utils/portal.ts`
+ * via `react-aria/PortalProvider`). `react-aria-components` also depends on it,
+ * and a direct range is the lever that lets this repository require one
+ * installed copy at a version it has tested:
  * the checks below assert that exactly one `react-aria` exists in the lockfile,
  * that it satisfies both this package's range and react-aria-components'
  * range, and that both packages accept the installed React. Removing the

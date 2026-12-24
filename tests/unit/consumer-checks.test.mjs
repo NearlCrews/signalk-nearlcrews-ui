@@ -152,6 +152,11 @@ describe("version stamp", () => {
     expect([
       ...findVersionStamps('[data-snui-version=\\"0.8.2\\"] .snui-button'),
     ]).toEqual(["0.8.2"]);
+    expect([
+      ...findVersionStamps(
+        'jsx(`div`,{"data-snui-version":`0.9.0`});`0.9.0`===o.getAttribute(`data-snui-version`)',
+      ),
+    ]).toEqual(["0.9.0"]);
   });
 
   it("reads the stamps a minifier wrote with backticks", () => {
@@ -261,16 +266,14 @@ describe("consumed shares", () => {
         'loadSingletonVersionCheck("default", "react", false, [1, 19, 2, 0])',
       ),
     ]).toEqual([["react", "[1,19,2,0]"]]);
-  });
-
-  it("reads the shares whichever quotes the minifier writes", () => {
-    for (const quote of ['"', "'", "`"]) {
-      const entry =
-        '90:()=>g("default","react",!1,[1,19,2,0]),91:()=>g("default","react-dom",!1,[1,19,2,0])';
-      expect([
-        ...findConsumedShares(entry.replaceAll('"', quote)).keys(),
-      ]).toEqual(["react", "react-dom"]);
-    }
+    expect([
+      ...findConsumedShares(
+        "y={90:()=>b(`default`,`react`,!1,[1,19,2,0]),91:()=>b(`default`,`react-dom`,!1,[1,19,2,0])}",
+      ),
+    ]).toEqual([
+      ["react", "[1,19,2,0]"],
+      ["react-dom", "[1,19,2,0]"],
+    ]);
   });
 
   it("encodes caret ranges without Webpack and defers to Webpack when present", () => {

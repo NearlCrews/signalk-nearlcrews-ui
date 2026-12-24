@@ -39,17 +39,15 @@ export const VERSION_STAMP_ATTRIBUTE = "data-snui-version";
 /** A stamped version: three numeric parts and any suffix that follows them. */
 const STAMPED_VERSION = String.raw`\d+\.\d+\.\d+[\w.+-]*`;
 
-// The first two patterns capture and backreference the quote, because the
-// minifier picks it: webpack 5.114 writes most string literals with backticks.
 const VERSION_STAMP_PATTERNS = [
-  // JSX prop literal after minification: "data-snui-version":"0.9.0"
+  // JSX prop literal after minification: "data-snui-version":"0.9.0", single-quoted, or backtick-quoted
   new RegExp(
-    String.raw`["']${VERSION_STAMP_ATTRIBUTE}["']\s*:\s*(?<quote>["'\x60])(?<version>${STAMPED_VERSION})\k<quote>`,
+    String.raw`["']${VERSION_STAMP_ATTRIBUTE}["']\s*:\s*["'\x60](?<version>${STAMPED_VERSION})["'\x60]`,
     "g",
   ),
   // Attribute comparison: "0.9.0"===node.getAttribute("data-snui-version")
   new RegExp(
-    String.raw`(?<quote>["'\x60])(?<version>${STAMPED_VERSION})\k<quote>\s*===?\s*\w+\.getAttribute\(\k<quote>${VERSION_STAMP_ATTRIBUTE}\k<quote>\)`,
+    String.raw`["'\x60](?<version>${STAMPED_VERSION})["'\x60]\s*===?\s*\w+\.getAttribute\(["'\x60]${VERSION_STAMP_ATTRIBUTE}["'\x60]\)`,
     "g",
   ),
   // Attribute selector in a style string: [data-snui-version="0.9.0"]. The
@@ -206,9 +204,9 @@ export function assertVersionStamp(sources, expectedVersion) {
     const stamped = sources.some(
       (source) =>
         source.includes(VERSION_STAMP_ATTRIBUTE) &&
-        ['"', "'", "`"].some((quote) =>
-          source.includes(`${quote}${expectedVersion}${quote}`),
-        ),
+        (source.includes(`"${expectedVersion}"`) ||
+          source.includes(`'${expectedVersion}'`) ||
+          source.includes(`\`${expectedVersion}\``)),
     );
     if (!stamped) {
       throw new Error(
@@ -341,8 +339,7 @@ export function encodeRequiredVersion(range, parseRange) {
 
 /**
  * Reads the shares a built remote entry consumes from the default share scope
- * as a map from module name to the encoded required version. The minifier picks
- * the quotes, and the one webpack 5.114 runs writes backticks.
+ * as a map from module name to the encoded required version.
  */
 export function findConsumedShares(remoteEntrySource) {
   const consumed = new Map();

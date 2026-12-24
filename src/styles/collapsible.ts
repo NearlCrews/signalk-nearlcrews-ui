@@ -183,21 +183,13 @@ ${DISABLED_DECLARATIONS}
   transform: rotate(90deg);
 }
 
-/*
- * A right-to-left section points its closed chevron the other way. Chromium
- * and Edge 118 and 119 match no :dir() selector, so there a closed chevron
- * keeps pointing right; the open one points down in both directions. The
- * guard states that loss rather than leaving the engine to drop the rules
- * unseen.
- */
-@supports selector(:dir(rtl)) {
-  .snui-collapsible__chevron:dir(rtl) {
-    transform: scaleX(-1);
-  }
+/* A right-to-left section points its closed chevron the other way. */
+.snui-collapsible__chevron:dir(rtl) {
+  transform: scaleX(-1);
+}
 
-  .snui-collapsible__toggle[aria-expanded="true"] .snui-collapsible__chevron:dir(rtl) {
-    transform: scaleX(-1) rotate(90deg);
-  }
+.snui-collapsible__toggle[aria-expanded="true"] .snui-collapsible__chevron:dir(rtl) {
+  transform: scaleX(-1) rotate(90deg);
 }
 
 .snui-collapsible__actions {

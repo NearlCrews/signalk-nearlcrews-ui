@@ -87,7 +87,10 @@ export const TABS_STYLES: StyleModule = {
   border-inline-end: ${TAB_BAR};
   margin-block-end: 0;
   margin-inline-end: ${TAB_BAR_OVERLAP};
-  border-radius: var(--snui-radius-sm) 0 0 var(--snui-radius-sm);
+  border-start-start-radius: var(--snui-radius-sm);
+  border-end-start-radius: var(--snui-radius-sm);
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
   text-align: start;
 }
 
@@ -156,7 +159,10 @@ ${NARROW_PANEL_QUERY} {
     border-inline-end: 0;
     margin-block-end: ${TAB_BAR_OVERLAP};
     margin-inline-end: 0;
-    border-radius: ${HORIZONTAL_TAB_RADIUS};
+    border-start-start-radius: var(--snui-radius-sm);
+    border-start-end-radius: var(--snui-radius-sm);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 
   .snui-tabs--vertical .snui-tabpanel {

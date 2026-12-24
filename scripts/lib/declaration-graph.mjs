@@ -61,17 +61,28 @@ export function declarationPathFor(fromFile, specifier) {
     : `${target}.d.ts`;
 }
 
+function collectTypeTargets(declaration) {
+  if (declaration === null || typeof declaration !== "object") return [];
+  const direct = conditionTarget(declaration, "types");
+  if (direct !== undefined) return [direct];
+  return Object.values(declaration).flatMap((branch) =>
+    typeof branch === "object" && branch !== null
+      ? collectTypeTargets(branch)
+      : [],
+  );
+}
+
 /** Declaration entry files named by the exports map, relative to dist. */
 export function entryDeclarationFiles(exportsMap) {
   const entries = new Set();
   for (const declaration of Object.values(exportsMap)) {
-    const types = conditionTarget(declaration, "types");
-    if (types === undefined) continue;
-    const match = /^\.\/dist\/(.+)$/.exec(types);
-    if (match === null) {
-      throw new Error(`Export types target ${types} is not under ./dist/.`);
+    for (const types of collectTypeTargets(declaration)) {
+      const match = /^\.\/dist\/(.+)$/.exec(types);
+      if (match === null) {
+        throw new Error(`Export types target ${types} is not under ./dist/.`);
+      }
+      entries.add(match[1]);
     }
-    entries.add(match[1]);
   }
   return [...entries].sort();
 }

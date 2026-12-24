@@ -810,12 +810,38 @@ export const Panel = () => (
     ).toEqual([]);
   });
 
-  it("reads the single class selectors of a module, skipping nested rules", () => {
+  it("reads the single class selectors of a module, skipping nested rules and pure nesting wrappers", () => {
     expect([
       ...singleClassSelectorsOf(
-        ".row{} .row.row{} .badge::after{} .list .item{} .wrap{ .inner{} } @container snui-panel (width<=32rem){ .cell{} }",
+        ".row{} .row.row{} .badge::after{} .list .item{} .wrap{ .inner{} } .card{ padding: 4px; .inner{} } @container snui-panel (width<=32rem){ .cell{} }",
       ),
-    ]).toEqual(["row", "badge", "wrap", "cell"]);
+    ]).toEqual(["row", "badge", "card", "cell"]);
+  });
+
+  it("ignores classes read inside non-className props and JSX fragments containing slashes", () => {
+    const placements = findClassesOnPackageComponents(
+      "/panel/Panel.tsx",
+      `import { ActionBar, Banner } from "signalk-nearlcrews-ui";
+import styles from "./Panel.module.css";
+export const Panel = () => (
+  <>
+    <ActionBar actions={<span className={styles.action}>Run</span>} />
+    <Banner title="Path">Use /skServer/v1/api</Banner>
+    <ActionBar className={styles.bar} />
+  </>
+);`,
+    );
+
+    expect(placements).toEqual([
+      {
+        component: "ActionBar",
+        cssPath: "/panel/Panel.module.css",
+        file: "/panel/Panel.tsx",
+        key: "bar",
+        line: 7,
+        specifier: "./Panel.module.css",
+      },
+    ]);
   });
 });
 

@@ -91,14 +91,22 @@ export function readCss(source) {
   const rules = [];
   const atRules = [];
   const declarations = [];
-  // One entry per open block: whether it is a style rule.
+  // One entry per open block: the style rule object if it is a style rule, or
+  // undefined for an at-rule block. Tracking the rule directly lets us mark
+  // `hasDeclarations` on the owning rule without confusing a parent CSS Nesting
+  // wrapper (which only contains nested child rules) for a rule that sets
+  // properties on itself.
   const stack = [];
   let start = 0;
   let parentheses = 0;
 
   const addDeclaration = (statement) => {
     const declaration = readDeclaration(statement);
-    if (declaration !== undefined) declarations.push(declaration);
+    if (declaration !== undefined) {
+      declarations.push(declaration);
+      const currentRule = stack.at(-1);
+      if (currentRule !== undefined) currentRule.hasDeclarations = true;
+    }
   };
 
   for (let index = 0; index < text.length; index += 1) {
@@ -112,14 +120,19 @@ export function readCss(source) {
       start = index + 1;
       if (prelude.startsWith("@")) {
         atRules.push(readAtRule(prelude));
-        stack.push(false);
+        stack.push(undefined);
         continue;
       }
-      rules.push({
-        nested: stack.includes(true),
+      const parentRule = stack.findLast((entry) => entry !== undefined);
+      if (parentRule !== undefined) parentRule.hasNestedRules = true;
+      const rule = {
+        hasDeclarations: false,
+        hasNestedRules: false,
+        nested: parentRule !== undefined,
         selectors: splitSelectorList(prelude),
-      });
-      stack.push(true);
+      };
+      rules.push(rule);
+      stack.push(rule);
     } else if (character === ";") {
       const statement = text.slice(start, index).trim();
       start = index + 1;

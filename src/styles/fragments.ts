@@ -78,6 +78,15 @@ export const FIELD_ERROR_DECLARATIONS = `  min-width: 0;
   overflow-wrap: anywhere;` as string;
 
 /**
+ * Matches a native value control that is either explicitly marked invalid via
+ * `aria-invalid="true"` or natively constraint-invalid after user interaction
+ * (`:user-invalid`), unless the panel explicitly clears it with
+ * `aria-invalid="false"`.
+ */
+export const INVALID_FIELD_SELECTOR =
+  ':is([aria-invalid="true"], :user-invalid:not([aria-invalid="false"]))' as string;
+
+/**
  * The paint every raised overlay surface takes: a menu, a popover, a dialog,
  * and a toast.
  */

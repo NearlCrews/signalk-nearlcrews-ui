@@ -1,7 +1,7 @@
 import {
   createContext,
   type ReactNode,
-  useContext,
+  use,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -233,7 +233,7 @@ export function ThemeProvider({
 }
 
 export function usePanelTheme(): ThemeContextValue {
-  const value = useContext(ThemeContext);
+  const value = use(ThemeContext);
   if (value === null) {
     throw packageError(
       "usePanelTheme must be called inside PanelRoot, which provides the theme context.",

@@ -106,7 +106,7 @@ describe("FieldGroup naming and description", () => {
     expect(
       screen.getByRole("group", { name: "Notifications" }),
     ).toHaveAccessibleDescription(
-      "Choose the alerts to publish. Error.Select at least one alert. Each alert covers this vessel only. Alerts publish to the vessel bus.",
+      "Choose the alerts to publish. Error. Select at least one alert. Each alert covers this vessel only. Alerts publish to the vessel bus.",
     );
   });
 });
@@ -125,7 +125,7 @@ describe("FieldGroup group error", () => {
 
     const group = screen.getByRole("group", { name: "Notifications" });
     expect(group).toHaveAccessibleDescription(
-      "Choose the alerts to publish. Error.Select at least one alert.",
+      "Choose the alerts to publish. Error. Select at least one alert.",
     );
     // The message sits in the error region's glyph row.
     const error = screen
@@ -172,6 +172,6 @@ describe("FieldGroup group error", () => {
     expect(region).toHaveTextContent("Select at least one alert.");
     expect(
       screen.getByRole("group", { name: "Notifications" }),
-    ).toHaveAccessibleDescription("Error.Select at least one alert.");
+    ).toHaveAccessibleDescription("Error. Select at least one alert.");
   });
 });

@@ -630,3 +630,44 @@ export function Panel() {
     );
   });
 });
+
+describe("snui-check-consumer modern ESM remotes and nested chunks", () => {
+  it("accepts an ESM host-global remote without a Webpack container runtime", () => {
+    const root = createConsumer({
+      assets: {
+        "chunks/panel.js": CHUNK,
+        "remoteEntry.js": [
+          "export function init() {}",
+          "export function get(mod) {",
+          "  if (mod === './PluginConfigurationPanel') {",
+          "    return () => ({ default: () => globalThis.__SK_REACT__.createElement('div', null, 'ok') });",
+          "  }",
+          "  throw new Error('missing ' + mod);",
+          "}",
+        ].join("\n"),
+      },
+      manifest: { type: "module" },
+    });
+
+    const result = checkConsumer(root);
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain(
+      "ESM host-global remote exporting get and init",
+    );
+  });
+
+  it("scans nested subdirectories under the remote directory for bundled React copies", () => {
+    const root = createConsumer({
+      assets: {
+        "chunks/panel.js": `${CHUNK}\nconst react = "react-dom-client.production.js";\n`,
+        "remoteEntry.js": CLASSIC_ENTRY,
+      },
+    });
+
+    const result = checkConsumer(root);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("chunks/panel.js");
+  });
+});

@@ -9,9 +9,10 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { DialogTrigger, Pressable } from "react-aria-components";
+import { DialogTrigger, Pressable } from "react-aria-components/Popover";
 import { POPOVER_STYLES, POPOVER_WIDTH_PROPERTY } from "../styles/popover.js";
 import { useModuleStyles } from "../styles/use-module-styles.js";
+import { resolveAriaDisabled } from "../utils/activation.js";
 import { classNames } from "../utils/class-names.js";
 import { packageError } from "../utils/errors.js";
 import { SectionOutlineReset } from "../utils/heading-level.js";
@@ -116,6 +117,19 @@ function isSemanticInteractiveElement(element: HTMLElement): boolean {
   return false;
 }
 
+function isTriggerBlocked(trigger: ReactElement): boolean {
+  const triggerProps = trigger.props as Record<string, unknown> | null;
+  if (triggerProps === null || typeof triggerProps !== "object") return false;
+  return (
+    triggerProps.disabled === true ||
+    triggerProps.loading === true ||
+    resolveAriaDisabled(
+      triggerProps.ariaDisabled as boolean | undefined,
+      triggerProps["aria-disabled"] as AriaAttributes["aria-disabled"],
+    )
+  );
+}
+
 export function Popover({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
@@ -172,6 +186,8 @@ export function Popover({
     [style, width],
   );
 
+  const triggerBlocked = isTriggerBlocked(trigger);
+
   return (
     <DialogTrigger {...overlayOpenProps({ open, defaultOpen, onOpenChange })}>
       {/*
@@ -179,19 +195,15 @@ export function Popover({
        * is a child that forwards injected props and ref, which the library
        * Button satisfies.
        */}
-      <Pressable ref={triggerRef}>
+      <Pressable isDisabled={triggerBlocked} ref={triggerRef}>
         {trigger as unknown as ComponentProps<typeof Pressable>["children"]}
       </Pressable>
       <OverlayPopover
         ref={ref}
         aria-label={ariaLabel}
-        // DialogTrigger labels the surface by its trigger through context,
-        // and a merge keeps that reference over an undefined prop. A
-        // reference outranks `aria-label` in the name, so a consumer's label
-        // would never be heard. An empty list holds no reference, which lets
-        // the label name the surface.
-        aria-labelledby={
-          ariaLabelledBy ?? (hasText(ariaLabel) ? "" : undefined)
+        aria-labelledby={ariaLabelledBy}
+        clearContextLabelledBy={
+          ariaLabelledBy === undefined && hasText(ariaLabel)
         }
         className={classNames("snui-popover", className)}
         id={id}

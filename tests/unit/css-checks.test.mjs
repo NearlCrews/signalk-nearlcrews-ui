@@ -55,10 +55,30 @@ describe("the CSS reader", () => {
     ]);
     expect(atRules[1].prelude).toBe("snui-panel (width <= 32rem)");
     expect(rules).toEqual([
-      { nested: false, selectors: [".row"] },
-      { nested: false, selectors: [".row", ".cell::after"] },
-      { nested: false, selectors: [".list"] },
-      { nested: true, selectors: [".item"] },
+      {
+        hasDeclarations: true,
+        hasNestedRules: false,
+        nested: false,
+        selectors: [".row"],
+      },
+      {
+        hasDeclarations: true,
+        hasNestedRules: false,
+        nested: false,
+        selectors: [".row", ".cell::after"],
+      },
+      {
+        hasDeclarations: false,
+        hasNestedRules: true,
+        nested: false,
+        selectors: [".list"],
+      },
+      {
+        hasDeclarations: true,
+        hasNestedRules: false,
+        nested: true,
+        selectors: [".item"],
+      },
     ]);
     expect(declarations.map(({ property }) => property)).toEqual([
       "gap",

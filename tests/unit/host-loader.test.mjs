@@ -83,6 +83,17 @@ const WEBAPPS = `function mountWebModules(app: WebappsApp, keyword: string): Npm
 function mountApis(app) {}
 `;
 
+const BOOTSTRAP = `import React from 'react'
+import ReactDOM from 'react-dom'
+import * as ReactDOMClient from 'react-dom/client'
+import * as ReactJSXRuntime from 'react/jsx-runtime'
+
+window.__SK_REACT__ = React
+window.__SK_REACT_DOM__ = ReactDOM
+window.__SK_REACT_DOM_CLIENT__ = ReactDOMClient
+window.__SK_REACT_JSX_RUNTIME__ = ReactJSXRuntime
+`;
+
 const EMBEDDED_FORM = `import { useState } from 'react'
 
 export default function EmbeddedPluginConfigurationForm({
@@ -99,6 +110,7 @@ export default function EmbeddedPluginConfigurationForm({
 const FACT_NAMES = LOADER_FACTS.map(({ name }) => name).sort();
 
 const SOURCES = {
+  "packages/server-admin-ui/src/bootstrap.tsx": BOOTSTRAP,
   "packages/server-admin-ui/src/views/Configuration/EmbeddedPluginConfigurationForm.tsx":
     EMBEDDED_FORM,
   "packages/server-admin-ui/src/views/Webapps/dynamicutilities.ts":

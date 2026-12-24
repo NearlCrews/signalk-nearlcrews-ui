@@ -363,7 +363,8 @@ ${toneDotShapeRules("snui-status", "snui-status__dot")}
  * its own, because the base rule above is the card.
  */
 .snui-action-bar--toolbar {
-  border-width: 0 0 1px;
+  border-width: 0;
+  border-block-end-width: 1px;
   border-radius: 0;
   box-shadow: none;
 }

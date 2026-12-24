@@ -2,7 +2,10 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useControllableState } from "../hooks/use-controllable-state.js";
 import { useNodeRef } from "../hooks/use-node-ref.js";
 import { useIdToken } from "../utils/aria.js";
-import { markForwardsFieldControlProps } from "../utils/field-forwarding.js";
+import {
+  markForwardsFieldControlProps,
+  useFieldLabelText,
+} from "../utils/field-forwarding.js";
 import { isFocused } from "../utils/focus.js";
 import { resolveBundledLabel } from "../utils/labels.js";
 import {
@@ -168,16 +171,32 @@ export const SecretInput = /* @__PURE__ */ markForwardsFieldControlProps(
 
     // A form with several secrets would otherwise list a row of buttons that
     // all say Show, so the button repeats the field's name after its visible
-    // word. The props carry every way a field is labeled, its `aria-label`,
-    // its `aria-labelledby`, and the new props a LabeledField passes when its
-    // label changes, and they arrive as a new object on each render, so the
-    // name is read again after each one; an unchanged name bails out of
-    // rendering again.
-    const [fieldName, setFieldName] = useState("");
+    // word. Read synchronously from explicit `aria-label` or an enclosing
+    // `LabeledField`'s label context when available, and fall back to DOM
+    // lookup only for `aria-labelledby` or external `<label htmlFor>` elements.
+    const contextLabel = useFieldLabelText();
+    const explicitAriaLabel = props["aria-label"]?.trim() ?? "";
+    const explicitLabelledBy = props["aria-labelledby"]?.trim() ?? "";
+    const [domFieldName, setDomFieldName] = useState("");
     useLayoutEffect(() => {
+      if (
+        explicitLabelledBy === "" &&
+        (explicitAriaLabel !== "" ||
+          (contextLabel !== undefined && contextLabel !== ""))
+      ) {
+        return;
+      }
       const input = inputRef.current;
-      if (input !== null) setFieldName(fieldNameOf(input));
-    }, [props]);
+      if (input !== null) setDomFieldName(fieldNameOf(input));
+    }, [explicitAriaLabel, explicitLabelledBy, inputId, contextLabel]);
+    const fieldName =
+      explicitLabelledBy !== ""
+        ? domFieldName
+        : explicitAriaLabel !== ""
+          ? explicitAriaLabel
+          : contextLabel !== undefined && contextLabel !== ""
+            ? contextLabel
+            : domFieldName;
 
     return (
       <InputGroup>

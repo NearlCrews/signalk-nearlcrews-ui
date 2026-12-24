@@ -370,7 +370,7 @@ describe("numberField bundle", () => {
         await user.type(input, raw);
       }
       await user.keyboard("{Enter}");
-      expect(input).toHaveAccessibleDescription(`Error.${message}`);
+      expect(input).toHaveAccessibleDescription(`Error. ${message}`);
     },
   );
 });
@@ -479,7 +479,7 @@ describe("panel label bundle", () => {
     await user.keyboard("{Enter}");
 
     // The tone word ahead of the message comes from the same bundle.
-    expect(input).toHaveAccessibleDescription("Fout.Voer een getal in.");
+    expect(input).toHaveAccessibleDescription("Fout. Voer een getal in.");
   });
 
   it("names the toast region and its dismissal from the bundle", () => {

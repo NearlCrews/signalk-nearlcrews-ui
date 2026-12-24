@@ -1,3 +1,5 @@
+import { createValueContext } from "./context.js";
+
 /**
  * The mark a control carries when it spreads the props `LabeledField` injects
  * onto a real form control.
@@ -63,3 +65,13 @@ export function withoutFieldLookupIds<Props extends object>(
     FieldLookupIds;
   return attributes as Props;
 }
+
+/**
+ * Spoken label text published by an enclosing `LabeledField` so controls like
+ * `SecretInput` can read their field name synchronously without scanning the
+ * DOM on every render.
+ *
+ * @internal
+ */
+export const { Provider: FieldLabelTextProvider, useValue: useFieldLabelText } =
+  /* @__PURE__ */ createValueContext<string | undefined>(undefined);

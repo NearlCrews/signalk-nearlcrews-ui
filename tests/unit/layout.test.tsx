@@ -828,4 +828,32 @@ describe("attribute passthrough", () => {
     expect(form).toHaveAttribute("novalidate");
     expect(within(form).getByText("Ready")).toBeVisible();
   });
+
+  it("flattens nested fragments and leaves explicit li children unwrapped in list stacks", () => {
+    renderInPanel(
+      <Stack as="ul" aria-label="Items">
+        {/* biome-ignore lint/complexity/noUselessFragments: testing recursive fragment flattening */}
+        <>
+          <span>One</span>
+          {/* biome-ignore lint/complexity/noUselessFragments: testing nested fragment flattening */}
+          <>
+            <li data-testid="explicit-li">Two</li>
+            {false}
+            <span>Three</span>
+          </>
+        </>
+      </Stack>,
+    );
+
+    const list = screen.getByRole("list", { name: "Items" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items.map((item) => item.textContent)).toEqual([
+      "One",
+      "Two",
+      "Three",
+    ]);
+    // Explicit <li> is not double-wrapped inside another <li>.
+    expect(screen.getByTestId("explicit-li").parentElement).toBe(list);
+  });
 });

@@ -1,6 +1,6 @@
 import {
-  Children,
   type HTMLAttributes,
+  isValidElement,
   type ReactNode,
   type RefAttributes,
   useId,
@@ -18,7 +18,11 @@ import {
   createPolymorphicElement,
   type PolymorphicProps,
 } from "../utils/polymorphic.js";
-import { hasReactContent, requireContent } from "../utils/react-node.js";
+import {
+  flattenChildren,
+  hasReactContent,
+  requireContent,
+} from "../utils/react-node.js";
 import {
   useAnnouncingTiming,
   useRepeatAnnouncement,
@@ -51,13 +55,11 @@ function renderListItems(
   children: ReactNode,
 ): ReactNode {
   if (as !== "ul" && as !== "ol") return children;
-  return Children.map(children, (child) =>
-    child === null ||
-    child === undefined ||
-    typeof child === "boolean" ? null : (
-      <li>{child}</li>
-    ),
-  );
+  return flattenChildren(children).map((child, index) => {
+    if (isValidElement(child) && child.type === "li") return child;
+    const key = isValidElement(child) && child.key !== null ? child.key : index;
+    return <li key={key}>{child}</li>;
+  });
 }
 
 export type StackElement = "div" | "ul" | "ol" | "form" | "section" | "nav";

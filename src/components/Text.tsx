@@ -9,7 +9,9 @@ import {
   createPolymorphicElement,
   type PolymorphicProps,
 } from "../utils/polymorphic.js";
+import { hasReactContent } from "../utils/react-node.js";
 import type { SemanticTone } from "../utils/tone.js";
+import { hasUnitContent, renderUnit, type UnitContent } from "../utils/unit.js";
 
 export type TextElement = "span" | "p" | "div" | "small" | "strong" | "em";
 export type TextTone = "neutral" | "muted" | SemanticTone;
@@ -41,6 +43,45 @@ interface TextOwnProps {
 }
 
 export type TextProps = PolymorphicProps<TextElement, "span", TextOwnProps>;
+
+interface UnitTextOwnProps extends Omit<TextOwnProps, "children"> {
+  /**
+   * The unit rendered beside the value, either as plain content (such as
+   * `"kn"`) or as a {@link NamedUnit} pairing its drawn symbol with its spoken
+   * name.
+   */
+  readonly unit: UnitContent;
+  /** Optional reading rendered ahead of the unit, separated by a space. */
+  readonly value?: ReactNode | undefined;
+}
+
+export type UnitTextProps = PolymorphicProps<
+  TextElement,
+  "span",
+  UnitTextOwnProps,
+  "children"
+>;
+
+/**
+ * Renders a reading with a unit, or a standalone unit, using the library's
+ * {@link NamedUnit} accessibility contract so compact symbols are hidden from
+ * assistive technology while their spoken names are announced.
+ */
+export function UnitText({
+  unit,
+  value,
+  ...props
+}: UnitTextProps): React.JSX.Element {
+  const showValue = hasReactContent(value);
+  const showUnit = hasUnitContent(unit);
+  return (
+    <Text {...props}>
+      {showValue ? value : null}
+      {showValue && showUnit ? " " : null}
+      {showUnit ? renderUnit(unit) : null}
+    </Text>
+  );
+}
 
 /**
  * Inline or block text in a package color and size, for hints, captions, and

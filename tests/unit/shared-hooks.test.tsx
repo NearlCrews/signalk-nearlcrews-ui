@@ -497,7 +497,7 @@ describe("useUnsavedChangesGuard", () => {
     return null;
   }
 
-  it("asks in both of the ways the supported engines read", () => {
+  it("cancels beforeunload via preventDefault without writing deprecated returnValue", () => {
     const registered: ((event: BeforeUnloadEvent) => void)[] = [];
     vi.spyOn(window, "addEventListener").mockImplementation(
       (type, listener) => {
@@ -513,9 +513,7 @@ describe("useUnsavedChangesGuard", () => {
     registered[0]?.(stub as unknown as BeforeUnloadEvent);
 
     expect(preventDefault).toHaveBeenCalledOnce();
-    // The legacy half of the same guard: engines that ignore preventDefault
-    // still read the assigned value, so the guard sets both.
-    expect(stub.returnValue).toBe(true);
+    expect(stub.returnValue).toBeUndefined();
   });
 
   function dispatchBeforeUnload(): boolean {

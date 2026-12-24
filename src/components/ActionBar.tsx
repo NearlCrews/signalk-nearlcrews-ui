@@ -1,5 +1,4 @@
 import {
-  type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
   type Ref,
@@ -79,6 +78,29 @@ const NATURAL_VIEWPORT_PLACEMENT: ViewportPlacement = {
   viewportBottom: 0,
   width: 0,
 };
+
+/** Writes the four fixed-docking custom properties directly onto the anchor. */
+function writeAnchorPlacement(
+  anchor: HTMLElement,
+  placement: ViewportPlacement,
+): void {
+  anchor.style.setProperty(
+    ACTION_BAR_FIXED_PROPERTIES.bottom,
+    `${String(placement.bottomInset)}px`,
+  );
+  anchor.style.setProperty(
+    ACTION_BAR_FIXED_PROPERTIES.height,
+    `${String(placement.height)}px`,
+  );
+  anchor.style.setProperty(
+    ACTION_BAR_FIXED_PROPERTIES.left,
+    `${String(placement.left)}px`,
+  );
+  anchor.style.setProperty(
+    ACTION_BAR_FIXED_PROPERTIES.width,
+    `${String(placement.width)}px`,
+  );
+}
 
 /**
  * Upper bound on the measurements one settling pass may take. A settling
@@ -300,13 +322,14 @@ function ViewportBottomActionBar({
   const ownerWindowRef = useRef<Window | null>(null);
   const panelRootRef = useRef<HTMLElement | null>(null);
   // The viewport bottom the last placement was taken at, and where the focused
-  // control was last seen on screen, so the focus effect can tell a viewport
-  // that closed over the control from a reader who scrolled away from it.
+  // control was last seen on screen, so the focus clearance step can tell a
+  // viewport that closed over the control from a reader who scrolled away from
+  // it. React state tracks only `docked`; the four CSS custom properties are
+  // written directly to the anchor element so scroll and resize frames do not
+  // trigger React re-renders while the docked state stays the same.
   const lastViewportBottomRef = useRef<number | null>(null);
   const visibleFocusRef = useRef<VisibleFocus | null>(null);
-  const [placement, setPlacement] = useState<ViewportPlacement>(
-    NATURAL_VIEWPORT_PLACEMENT,
-  );
+  const [docked, setDocked] = useState(false);
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
@@ -315,6 +338,8 @@ function ViewportBottomActionBar({
     if (anchor === null || bar === null || safeAreaProbe === null) {
       return undefined;
     }
+
+    writeAnchorPlacement(anchor, NATURAL_VIEWPORT_PLACEMENT);
 
     const ownerDocument = anchor.ownerDocument;
     const ownerWindow = ownerDocument.defaultView;
@@ -330,10 +355,55 @@ function ViewportBottomActionBar({
     panelRootRef.current = panelRoot;
 
     /**
-     * Reads the current geometry and adopts it. Returns the placement React
-     * still has to render, or null once the geometry holds still.
+     * Keeps any focused panel control clear of the docked bar when docking
+     * activates or the viewport shrinks over it.
      */
-    const takePlacement = (): ViewportPlacement | null => {
+    const checkViewportFocusClearance = (
+      currentPlacement: ViewportPlacement,
+    ): void => {
+      const previousViewportBottom = lastViewportBottomRef.current;
+      lastViewportBottomRef.current = currentPlacement.viewportBottom;
+      if (!currentPlacement.docked) return;
+      const target = focusedElement(ownerDocument);
+      if (target === null) return;
+      // Focus left wholly below the docked bar is content the reader scrolled
+      // away from rather than content the bar covers, unless the viewport moved
+      // while the page stayed where it was when the control was last on screen:
+      // that is a viewport closing over the control, such as a smaller window
+      // or an on-screen keyboard. Pulling a control the reader scrolled away
+      // from back into view would undo their scroll, so a keyboard user
+      // scrolling up from a control near the end of the panel could never leave
+      // it. The scroll offset decides, not the viewport edge alone, because a
+      // touch browser's toolbar changes the viewport during the very same
+      // scroll.
+      if (
+        target.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom
+      ) {
+        const seen = visibleFocusRef.current;
+        const viewportClosedOver =
+          previousViewportBottom !== null &&
+          previousViewportBottom !== currentPlacement.viewportBottom &&
+          seen?.element === target &&
+          seen.scrollOffset === panelScrollOffset(panelRoot, ownerWindow);
+        if (!viewportClosedOver) return;
+      }
+      requestFocusClearance(
+        target,
+        bar,
+        panelRoot,
+        ownerWindow,
+        pointerPressRef.current,
+      );
+    };
+
+    /**
+     * Reads the current geometry, writes the anchor custom properties directly,
+     * and returns whether the geometry changed (plus whether `docked` flipped).
+     */
+    const takePlacement = (): {
+      readonly dockedChanged: boolean;
+      readonly placement: ViewportPlacement;
+    } | null => {
       const {
         top: viewportTop,
         right: viewportRight,
@@ -363,7 +433,7 @@ function ViewportBottomActionBar({
       const band = placementRef.current.docked
         ? -DOCKING_HYSTERESIS
         : DOCKING_HYSTERESIS;
-      const docked =
+      const nextDocked =
         barRect.height > 0 &&
         anchorRect.width > 0 &&
         panelRect.top < dockingTop - band &&
@@ -374,15 +444,17 @@ function ViewportBottomActionBar({
 
       const nextPlacement: ViewportPlacement = {
         bottomInset: roundedLayoutValue(bottomInset),
-        docked,
+        docked: nextDocked,
         height: roundedLayoutValue(barRect.height),
         left: roundedLayoutValue(anchorRect.left),
         viewportBottom: roundedLayoutValue(viewportBottom),
         width: roundedLayoutValue(anchorRect.width),
       };
       if (layoutMatches(placementRef.current, nextPlacement)) return null;
+      const dockedChanged = placementRef.current.docked !== nextDocked;
       placementRef.current = nextPlacement;
-      return nextPlacement;
+      writeAnchorPlacement(anchor, nextPlacement);
+      return { dockedChanged, placement: nextPlacement };
     };
 
     // Records the scroll offset while the focused control is on screen, on
@@ -411,21 +483,25 @@ function ViewportBottomActionBar({
 
     const measure = (): void => {
       noteVisibleFocus();
-      // Settle inside this frame. Each pass commits its placement
-      // synchronously, so the next pass reads the layout that placement
-      // produced rather than waiting for another frame, and the bar's box is
-      // final by the time the frame paints. A browser that checks a control's
-      // box across consecutive frames before delivering a press therefore sees
-      // it hold still immediately, and WebKit, which does not reliably report
-      // a docking change through its ResizeObserver, needs no extra frames to
-      // catch up.
+      let changed = false;
+      // Settle inside this frame. Only a `docked` flip needs a synchronous
+      // React commit via `flushSync` (to toggle the docked class and data
+      // attribute); coordinate-only changes write directly to the anchor's
+      // CSS custom properties without re-rendering React.
       for (let pass = 0; pass < MAXIMUM_SETTLING_MEASUREMENTS; pass += 1) {
-        const nextPlacement = takePlacement();
-        if (nextPlacement === null) return;
-        flushSync(() => {
-          setPlacement(nextPlacement);
-        });
+        const result = takePlacement();
+        if (result === null) {
+          if (changed) checkViewportFocusClearance(placementRef.current);
+          return;
+        }
+        changed = true;
+        if (result.dockedChanged) {
+          flushSync(() => {
+            setDocked(result.placement.docked);
+          });
+        }
       }
+      if (changed) checkViewportFocusClearance(placementRef.current);
       // Reaching the bound is not the same as settling, and the difference is
       // invisible on screen: the bar simply stays one measurement short of
       // correct on every frame.
@@ -471,11 +547,14 @@ function ViewportBottomActionBar({
     // and suppress clearance for an unrelated later focus.
     ownerWindow.addEventListener("blur", endPointerPress);
     ownerDocument.addEventListener("visibilitychange", endPointerPress);
-    // React is already committing here, so this first placement lands through
-    // an ordinary state update and the frame the observer schedules settles
-    // the rest.
-    const mountPlacement = takePlacement();
-    if (mountPlacement !== null) setPlacement(mountPlacement);
+    // React is already committing here, so an initial docked state lands
+    // through an ordinary state update and the frame the observer schedules
+    // settles the rest.
+    const mountResult = takePlacement();
+    if (mountResult?.dockedChanged) {
+      setDocked(mountResult.placement.docked);
+    }
+    checkViewportFocusClearance(placementRef.current);
     const stopObserving = observePanelViewport(panelRoot, measure, {
       resizeTargets: [anchor, bar],
     });
@@ -499,70 +578,20 @@ function ViewportBottomActionBar({
   // swapping the ref never disturbs the measuring effect that owns barRef.
   useComposedRef(barRef, ref);
 
-  useLayoutEffect(() => {
-    const previousViewportBottom = lastViewportBottomRef.current;
-    lastViewportBottomRef.current = placement.viewportBottom;
-    if (!placement.docked) return undefined;
-    const bar = barRef.current;
-    const ownerWindow = ownerWindowRef.current;
-    const panelRoot = panelRootRef.current;
-    if (bar === null || ownerWindow === null || panelRoot === null) {
-      return undefined;
-    }
-    const target = focusedElement(ownerWindow.document);
-    if (target === null) return undefined;
-    // Focus left wholly below the docked bar is content the reader scrolled
-    // away from rather than content the bar covers, unless the viewport moved
-    // while the page stayed where it was when the control was last on screen:
-    // that is a viewport closing over the control, such as a smaller window or
-    // an on-screen keyboard. Pulling a control the reader scrolled away from
-    // back into view would undo their scroll, so a keyboard user scrolling up
-    // from a control near the end of the panel could never leave it. The
-    // scroll offset decides, not the viewport edge alone, because a touch
-    // browser's toolbar changes the viewport during the very same scroll.
-    if (
-      target.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom
-    ) {
-      const seen = visibleFocusRef.current;
-      const viewportClosedOver =
-        previousViewportBottom !== null &&
-        previousViewportBottom !== placement.viewportBottom &&
-        seen?.element === target &&
-        seen.scrollOffset === panelScrollOffset(panelRoot, ownerWindow);
-      if (!viewportClosedOver) return undefined;
-    }
-    requestFocusClearance(
-      target,
-      bar,
-      panelRoot,
-      ownerWindow,
-      pointerPressRef.current,
-    );
-    return undefined;
-  }, [placement]);
-
-  const anchorStyle = {
-    [ACTION_BAR_FIXED_PROPERTIES.bottom]: `${String(placement.bottomInset)}px`,
-    [ACTION_BAR_FIXED_PROPERTIES.height]: `${String(placement.height)}px`,
-    [ACTION_BAR_FIXED_PROPERTIES.left]: `${String(placement.left)}px`,
-    [ACTION_BAR_FIXED_PROPERTIES.width]: `${String(placement.width)}px`,
-  } as CSSProperties;
-
   return (
     <div
       ref={anchorRef}
       className={classNames(
         "snui-action-bar__viewport-anchor",
-        placement.docked && "snui-action-bar__viewport-anchor--docked",
+        docked && "snui-action-bar__viewport-anchor--docked",
       )}
-      style={anchorStyle}
     >
       <span
         ref={safeAreaProbeRef}
         aria-hidden="true"
         className="snui-action-bar__safe-area-probe"
       />
-      <ActionBarSurface {...props} ref={barRef} docked={placement.docked} />
+      <ActionBarSurface {...props} ref={barRef} docked={docked} />
     </div>
   );
 }

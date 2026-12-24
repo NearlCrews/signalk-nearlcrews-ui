@@ -471,3 +471,29 @@ test("shows the focus ring on a keyboard-focused invalid field under forced colo
     await expectSolidOutline(field);
   }
 });
+
+test("styles native :user-invalid inputs after interaction unless aria-invalid is false", async ({
+  page,
+}, testInfo) => {
+  skipOutsideChromium(testInfo);
+  await page.goto("/?states=1");
+  const field = page.locator(".snui-root input.snui-input").first();
+  await field.evaluate((node) => {
+    const input = node as HTMLInputElement;
+    input.removeAttribute("aria-invalid");
+    input.required = true;
+    input.value = "";
+  });
+
+  // Trigger user interaction: type then clear and blur so :user-invalid matches.
+  await field.fill("a");
+  await field.fill("");
+  await field.blur();
+  await expect(field).toHaveCSS("outline-style", "dashed");
+
+  // Explicit aria-invalid="false" overrides native :user-invalid styling.
+  await field.evaluate((node) => {
+    node.setAttribute("aria-invalid", "false");
+  });
+  await expect(field).toHaveCSS("outline-style", "none");
+});

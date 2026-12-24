@@ -78,18 +78,84 @@ export function assertRemoteLocation(root, remoteEntry) {
   }
 }
 
+/** Whether `entrySource` carries Webpack's Module Federation container runtime. */
+export function isWebpackContainer(entrySource) {
+  return entrySource.includes(WEBPACK_CONTAINER_MARKER);
+}
+
 /**
  * Asserts the entry was built by Webpack's Module Federation plugin, which is
- * what every check after this one reads. A Vite or other module remote on the
- * Admin's React globals is a supported integration this command does not
- * check, and without this sentence it would fail as a share map mismatch.
+ * what classic remotes and Webpack share-map checks read.
  */
 export function assertWebpackContainer(entrySource, entryName) {
-  if (!entrySource.includes(WEBPACK_CONTAINER_MARKER)) {
+  if (!isWebpackContainer(entrySource)) {
     throw new Error(
-      `${entryName} carries no Webpack Module Federation container runtime. snui-check-consumer checks remotes built with Webpack's ModuleFederationPlugin; a Vite or other module remote on the Signal K Admin React globals is supported by the package but not by this command.`,
+      `${entryName} carries no Webpack Module Federation container runtime. Classic remotes require Webpack's ModuleFederationPlugin; a Vite or other module remote on the Signal K Admin React globals requires "type": "module" in package.json.`,
     );
   }
+}
+
+/**
+ * Extracts binding names from a comma-separated declaration list after
+ * `export const|let|var` until its top-level terminating semicolon or newline.
+ */
+function declaratorNames(source, startIndex) {
+  const names = [];
+  let depth = 0;
+  let quote;
+  let expectName = true;
+  let index = startIndex;
+  while (index < source.length) {
+    const ch = source[index];
+    if (quote !== undefined) {
+      if (ch === "\\") index += 2;
+      else {
+        if (ch === quote) quote = undefined;
+        index += 1;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      index += 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      depth += 1;
+      index += 1;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}") {
+      if (depth === 0) break;
+      depth -= 1;
+      index += 1;
+      continue;
+    }
+    if (depth === 0) {
+      if (ch === ";") break;
+      if (ch === ",") {
+        expectName = true;
+        index += 1;
+        continue;
+      }
+      if (expectName) {
+        if (/\s/.test(ch)) {
+          index += 1;
+          continue;
+        }
+        const identifier = /^([\w$]+)/.exec(source.slice(index));
+        if (identifier !== null) {
+          names.push(identifier[1]);
+          index += identifier[1].length;
+          expectName = false;
+          continue;
+        }
+        expectName = false;
+      }
+    }
+    index += 1;
+  }
+  return names;
 }
 
 /** The names an ES module exports, by export clause or exported declaration. */
@@ -103,9 +169,16 @@ export function findModuleExports(source) {
     }
   }
   for (const match of source.matchAll(
-    /(?:^|[\s;})])export\s+(?:async\s+)?(?:function\*?|class|const|let|var)\s+([\w$]+)/g,
+    /(?:^|[\s;})])export\s+(?:async\s+)?(?:function\*?|class)\s+([\w$]+)/g,
   )) {
     names.add(match[1]);
+  }
+  for (const match of source.matchAll(
+    /(?:^|[\s;})])export\s+(?:const|let|var)\s+/g,
+  )) {
+    for (const name of declaratorNames(source, match.index + match[0].length)) {
+      names.add(name);
+    }
   }
   return names;
 }
@@ -130,7 +203,10 @@ export function assertModuleContainer(entrySource, entryName) {
 
 /** Asserts the entry exposes the module the Admin asks a configurator for. */
 export function assertExposesPanel(entrySource, entryName) {
-  const key = new RegExp(`(["'])${escapeRegExp(PLUGIN_CONFIG_PANEL)}\\1\\s*:`);
+  const escaped = escapeRegExp(PLUGIN_CONFIG_PANEL);
+  const key = new RegExp(
+    `(["'])${escaped}\\1\\s*:|(?:===?|case\\s+)\\s*(["'\x60])${escaped}\\2`,
+  );
   if (!key.test(entrySource)) {
     throw new Error(
       `${entryName} exposes no ${PLUGIN_CONFIG_PANEL} module. The Signal K Admin asks every configurator's container for exactly that name, so expose the panel under it.`,

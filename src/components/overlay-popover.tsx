@@ -1,8 +1,15 @@
-import { type CSSProperties, type ReactNode, type Ref, useMemo } from "react";
 import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  use,
+  useMemo,
+} from "react";
+import {
+  PopoverContext,
   type Placement as RACPlacement,
   Popover as RACPopover,
-} from "react-aria-components";
+} from "react-aria-components/Popover";
 
 import { overlayZIndex, useOverlayLayer } from "../utils/overlay-layer.js";
 import { definedProps } from "../utils/props.js";
@@ -23,6 +30,13 @@ interface OverlayPopoverProps {
   readonly "aria-labelledby"?: string | undefined;
   readonly children: ReactNode;
   readonly className: string;
+  /**
+   * Clears any `aria-labelledby` inherited from `PopoverContext` (such as
+   * `DialogTrigger` pointing at its trigger button) so an explicit
+   * `aria-label` names the surface without rendering an empty
+   * `aria-labelledby=""` attribute in the DOM.
+   */
+  readonly clearContextLabelledBy?: boolean | undefined;
   /** DOM id of the surface element. */
   readonly id?: string | undefined;
   readonly placement: OverlayPlacement;
@@ -45,6 +59,7 @@ interface OverlayPopoverProps {
 export function OverlayPopover({
   children,
   className,
+  clearContextLabelledBy = false,
   placement,
   ready,
   ref,
@@ -52,6 +67,7 @@ export function OverlayPopover({
   ...surfaceProps
 }: OverlayPopoverProps): React.JSX.Element | null {
   const overlayLayer = useOverlayLayer();
+  const parentPopoverContext = use(PopoverContext);
   const surfaceStyle = useMemo<CSSProperties>(
     () => ({ ...style, zIndex: overlayZIndex(overlayLayer) }),
     [overlayLayer, style],
@@ -59,7 +75,7 @@ export function OverlayPopover({
 
   if (!ready) return null;
 
-  return (
+  const popover = (
     <RACPopover
       {...definedProps(surfaceProps)}
       ref={ref}
@@ -70,4 +86,21 @@ export function OverlayPopover({
       {children}
     </RACPopover>
   );
+
+  if (
+    clearContextLabelledBy &&
+    parentPopoverContext !== null &&
+    typeof parentPopoverContext === "object" &&
+    "aria-labelledby" in parentPopoverContext
+  ) {
+    const { "aria-labelledby": _dropped, ...contextWithoutLabelledBy } =
+      parentPopoverContext;
+    return (
+      <PopoverContext value={contextWithoutLabelledBy}>
+        {popover}
+      </PopoverContext>
+    );
+  }
+
+  return popover;
 }

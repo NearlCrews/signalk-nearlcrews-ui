@@ -19,14 +19,10 @@ export function useUnsavedChangesGuard(dirty: boolean): void {
     if (!dirty) return undefined;
 
     const confirmUnload = (event: BeforeUnloadEvent): void => {
+      // Standard beforeunload cancellation: Chromium/Edge 124+, Firefox 146+,
+      // and Safari 17.5+ all prompt on preventDefault() alone without setting
+      // the deprecated returnValue property.
       event.preventDefault();
-      // Both, because the two ways of asking are not interchangeable across
-      // the supported floor: Chromium and Edge below 119 prompt only when
-      // returnValue is set, while the current specification asks for the
-      // cancellation instead. The value itself is never shown: the browser
-      // owns the wording.
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated property is the only lever the Chromium and Edge 118 floor reads, and the replacement it names is already called above.
-      event.returnValue = true;
     };
     window.addEventListener("beforeunload", confirmUnload);
     return () => window.removeEventListener("beforeunload", confirmUnload);

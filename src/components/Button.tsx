@@ -406,6 +406,9 @@ function NativeButton(props: ButtonAsButtonProps): React.JSX.Element {
     disabled,
     onClick,
     onKeyDown,
+    onMouseDown,
+    onPointerDown,
+    onTouchStart,
     ref,
     type = "button",
     ...buttonProps
@@ -422,6 +425,9 @@ function NativeButton(props: ButtonAsButtonProps): React.JSX.Element {
         disabled,
         onClick,
         onKeyDown,
+        onMouseDown,
+        onPointerDown,
+        onTouchStart,
       })}
       ref={ref}
       type={type}
@@ -438,6 +444,9 @@ function AnchorButton(props: ButtonAsAnchorProps): React.JSX.Element {
     href,
     onClick,
     onKeyDown,
+    onMouseDown,
+    onPointerDown,
+    onTouchStart,
     ref,
     rel,
     role,
@@ -473,6 +482,9 @@ function AnchorButton(props: ButtonAsAnchorProps): React.JSX.Element {
         blocked: blocksActivation,
         onClick,
         onKeyDown,
+        onMouseDown,
+        onPointerDown,
+        onTouchStart,
       })}
     />,
     state.drawnReason,

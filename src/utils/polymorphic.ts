@@ -18,16 +18,20 @@ export type PolymorphicProps<
   Element extends IntrinsicElement,
   DefaultElement extends Element,
   OwnProps extends object,
+  Omitted extends PropertyKey = never,
 > =
   | {
       [E in Element]: OwnProps &
-        Omit<ComponentPropsWithRef<E>, keyof OwnProps | "as"> &
+        Omit<ComponentPropsWithRef<E>, keyof OwnProps | "as" | Omitted> &
         (E extends DefaultElement
           ? { readonly as?: E | undefined }
           : { readonly as: E });
     }[Element]
   | (OwnProps &
-      Omit<ComponentPropsWithRef<"div">, keyof OwnProps | "as" | "ref"> & {
+      Omit<
+        ComponentPropsWithRef<"div">,
+        keyof OwnProps | "as" | "ref" | Omitted
+      > & {
         readonly as: Element;
         readonly ref?: React.Ref<HTMLElement> | undefined;
       });
