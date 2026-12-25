@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+<a id="v0150"></a>
+
 ## [0.15.0] - 2026-12-23
 
 The `signalk-nearlcrews-ui/host-harness` size budget rises from 2048 to 3072 gzip bytes (measured 2163 bytes) for the added ESM host-global React shim installer, `HostPanelFrame.chrome`, and concurrent classic-script deduplication. The `fixtures/size/consumer-panel.ts` size budget rises from 35840 to 37888 gzip bytes (measured 36007 bytes) for native `:user-invalid` field styling, `NumberField` `validity.badInput` handling, blocked `Button` pointer-latch protection, `LabeledField` label context, and recursive fragment flattening.
