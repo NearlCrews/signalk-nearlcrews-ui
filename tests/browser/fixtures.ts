@@ -522,24 +522,41 @@ export async function freezeMotion(
 }
 
 /**
- * Waits for every running transition and animation to finish.
+ * Waits until every transition and animation has finished and none is due.
  *
  * An axe pass that starts while an overlay is still fading measures colors
  * composited against whatever is behind it, not the ones the tokens set, and
  * reports a contrast failure that does not exist once the paint settles.
+ *
+ * One look is not enough. On a device with an on-screen keyboard, React Aria
+ * mounts an overlay behind an inline `opacity: 0` and reveals it frames later,
+ * so there is nothing to wait for yet. The reveal then cancels the first
+ * transition and starts the real one, so a canceled animation sends the loop
+ * round again instead of counting as settled.
  */
 export async function settleAnimations(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const finishing = document
-      .getAnimations()
-      // A looping animation, such as the spinner or the indeterminate progress
-      // fill, never finishes, so waiting on it would hang rather than settle.
-      .filter(
-        (animation) =>
-          animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
-      )
-      .map((animation) => animation.finished.catch(() => undefined));
-    await Promise.all(finishing);
+    for (;;) {
+      const held = [
+        ...document.querySelectorAll<HTMLElement>("[data-rac]"),
+      ].some((element) => element.style.opacity === "0");
+      const running = document
+        .getAnimations()
+        // A looping animation, such as the spinner or the indeterminate
+        // progress fill, never finishes, so waiting on it would hang rather
+        // than settle.
+        .filter(
+          (animation) =>
+            animation.playState !== "finished" &&
+            animation.effect?.getTiming().iterations !==
+              Number.POSITIVE_INFINITY,
+        );
+      if (!held && running.length === 0) return;
+      await Promise.all(
+        running.map((animation) => animation.finished.catch(() => undefined)),
+      );
+      await new Promise(requestAnimationFrame);
+    }
   });
 }
 

@@ -215,6 +215,29 @@ test("announces and dismisses the destructive alert dialog", async ({
   await expect(trigger).toBeFocused();
 });
 
+test("waits out an overlay React Aria is still holding hidden", async ({
+  page,
+}) => {
+  // React Aria reveals a dialog two frames after it mounts on a device with an
+  // on-screen keyboard. Slow frames hold that gap open, as a loaded runner does.
+  await page.addInitScript(() => {
+    const nativeFrame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      window.setTimeout(() => nativeFrame(callback), 150);
+  });
+  await page.goto("/showcase.html");
+  await page.getByRole("button", { name: "Open alert dialog" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+
+  await settleAnimations(page);
+  const opacities = await page
+    .locator(".snui-scrim, .snui-dialog-frame")
+    .evaluateAll((layers) =>
+      layers.map((layer) => getComputedStyle(layer).opacity),
+    );
+  expect(opacities).toEqual(["1", "1"]);
+});
+
 test("bounds the layout reads a scrolling grid costs per frame", async ({
   page,
 }) => {
